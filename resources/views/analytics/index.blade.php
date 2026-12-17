@@ -1,0 +1,102 @@
+@extends('layouts.app')
+
+@section('title', 'Analisis & Visualisasi - Satu Data Kalbar')
+@section('meta_description', 'Analisis lintas-indikator Kalimantan Barat: tren, disparitas antar kabupaten/kota, dan konsentrasi produksi — seluruh angka berprovenance dari data_records dengan badge kualitas tier A/B.')
+
+@php
+    $tierStyle = [
+        'A' => ['label' => 'Tier A', 'classes' => 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+        'B' => ['label' => 'Tier B', 'classes' => 'bg-amber-50 text-amber-800 border-amber-200'],
+        'C' => ['label' => 'Tier C', 'classes' => 'bg-slate-100 text-slate-700 border-slate-200'],
+        'D' => ['label' => 'Tier D', 'classes' => 'bg-rose-50 text-rose-800 border-rose-200'],
+    ];
+    $formatDate = function ($value) {
+        if (! $value) return '-';
+        try { return \Carbon\Carbon::parse($value)->translatedFormat('j F Y'); } catch (\Throwable) { return '-'; }
+    };
+@endphp
+
+@section('content')
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <header class="mb-8">
+        <nav aria-label="Breadcrumb" class="text-xs text-slate-500 mb-3">
+            <a href="/" class="hover:text-emerald-700">Beranda</a>
+            <span class="mx-1" aria-hidden>/</span>
+            <span class="font-semibold text-slate-700">Analisis</span>
+        </nav>
+        <div class="flex items-start gap-4">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs"><i data-lucide="bar-chart-3" class="w-6 h-6" aria-hidden></i></div>
+            <div class="min-w-0">
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Analisis &amp; Visualisasi</h1>
+                <p class="text-sm text-slate-600 mt-1 max-w-3xl">Cerita analisis lintas-indikator {{ portal('provinceName') }}. Seluruh angka dihitung dari <span class="font-mono text-xs">data_records</span> (sumber BPS) dan hanya menampilkan indikator kualitas tier A/B — tanpa imputasi, tanpa angka rekayasa.</p>
+            </div>
+        </div>
+    </header>
+
+    <section aria-label="Ringkasan kualitas indikator" class="mb-8">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach (['A', 'B', 'C', 'D'] as $tier)
+                <div class="p-4 rounded-2xl border shadow-xs {{ $tierStyle[$tier]['classes'] }}">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider">{{ $tierStyle[$tier]['label'] }}</span>
+                        <i data-lucide="shield-check" class="w-4 h-4 opacity-70" aria-hidden></i>
+                    </div>
+                    <div class="text-2xl font-extrabold tabular-nums mt-1">{{ $summary['tierCounts'][$tier] }}</div>
+                    <div class="text-[11px] opacity-80">
+                        @if ($tier === 'A') siap dianalisis penuh
+                        @elseif ($tier === 'B') dianalisis berlabel stale
+                        @elseif ($tier === 'C') kartu angka, tanpa tren
+                        @else tidak tampil sebagai angka resmi
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2 flex items-center gap-1.5">
+            <i data-lucide="database" class="w-3 h-3" aria-hidden></i>
+            Snapshot kualitas dihitung sistem per {{ $formatDate($summary['qualityComputedAt']) }} · pembaruan maksimal 1 jam (ISR). Aturan main: tier A penuh, tier B berlabel &quot;data terakhir YYYY&quot;, tier C tanpa tren, tier D tidak ditampilkan.
+        </p>
+    </section>
+
+    <section aria-label="Daftar cerita analisis">
+        <div class="flex items-center gap-2 mb-4">
+            <i data-lucide="layers" class="w-4 h-4 text-emerald-700" aria-hidden></i>
+            <h2 class="text-lg font-bold text-slate-900">Cerita Analisis</h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach ($summary['stories'] as $story)
+                @php $ready = $story['eligibleCount'] > 0; @endphp
+                <a href="{{ $story['href'] }}" class="group block rounded-3xl border p-6 shadow-xs transition {{ $ready ? 'bg-white border-slate-200/90 hover:border-emerald-500 hover:shadow-md' : 'bg-slate-50 border-slate-200 hover:border-slate-300' }}">
+                    <div class="flex items-start justify-between gap-3 mb-2">
+                        <h3 class="font-bold text-slate-900 text-base group-hover:text-emerald-800 transition">{{ $story['title'] }}</h3>
+                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 shrink-0 mt-1" aria-hidden></i>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-4">{{ $story['description'] }}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        @if ($story['tierCounts']['A'] > 0)
+                            <span class="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 text-emerald-800 px-2 py-0.5 font-bold">{{ $story['tierCounts']['A'] }}× Tier A</span>
+                        @endif
+                        @if ($story['tierCounts']['B'] > 0)
+                            <span class="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 text-amber-800 px-2 py-0.5 font-bold">{{ $story['tierCounts']['B'] }}× Tier B</span>
+                        @endif
+                        <span class="inline-flex items-center rounded-md border px-2 py-0.5 font-semibold {{ $ready ? 'border-slate-200 bg-white text-slate-700' : 'border-slate-200 bg-slate-100 text-slate-500' }}">
+                            @if ($ready)
+                                {{ $story['eligibleCount'] }}/{{ $story['declaredCount'] ?: '≥1' }} indikator memenuhi standar
+                            @else
+                                menunggu indikator memenuhi standar kualitas
+                            @endif
+                        </span>
+                        @if ($story['runtimeSelection'])
+                            <span class="inline-flex items-center rounded-md border border-slate-200 bg-white text-slate-500 px-2 py-0.5">pilihan runtime dari snapshot</span>
+                        @endif
+                    </div>
+                </a>
+            @endforeach
+        </div>
+    </section>
+
+    <footer class="mt-10 text-xs text-slate-500 border-t border-slate-100 pt-6">
+        <p>Sumber angka: BPS Provinsi Kalimantan Barat melalui lapis kanonik <span class="font-mono">data_records</span> (period_type tahunan, tanpa needs_review). Katalog lengkap dengan badge kualitas per dataset tersedia di <a href="/dataset" class="text-emerald-700 font-semibold hover:text-emerald-600">Katalog Dataset</a>.</p>
+    </footer>
+</div>
+@endsection

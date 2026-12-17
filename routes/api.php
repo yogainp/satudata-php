@@ -1,0 +1,61 @@
+<?php
+
+use App\Http\Controllers\Api\AdminApiController;
+use App\Http\Controllers\Api\CatalogApiController;
+use App\Http\Controllers\Api\CkanController;
+use App\Http\Controllers\Api\DatasetApiController;
+use App\Http\Controllers\Api\ReleaseCalendarApiController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+    // Publik — dataset
+    Route::get('/datasets', [DatasetApiController::class, 'index']);
+    Route::get('/datasets/featured', [DatasetApiController::class, 'featuredIndex']);
+    Route::get('/datasets/{slug}/export', [DatasetApiController::class, 'export']);
+    Route::get('/datasets/{slug}', [DatasetApiController::class, 'show']);
+
+    // Publik — katalog & pencarian
+    Route::get('/search', [CatalogApiController::class, 'search']);
+    Route::get('/topics', [CatalogApiController::class, 'topics']);
+    Route::get('/organizations', [CatalogApiController::class, 'organizations']);
+    Route::get('/regions', [CatalogApiController::class, 'regions']);
+    Route::get('/regions/geojson', [CatalogApiController::class, 'geojson']);
+
+    // Publik — jadwal rilis
+    Route::get('/release-calendar', [ReleaseCalendarApiController::class, 'index']);
+    Route::get('/release-calendar/export', [ReleaseCalendarApiController::class, 'export']);
+    Route::get('/release-calendar/{id}', [ReleaseCalendarApiController::class, 'show']);
+
+    // Publik — narasi & proxy dokumen
+    Route::post('/narrative/generate', [AdminApiController::class, 'narrativeGenerate']);
+    Route::get('/pdf-proxy', [AdminApiController::class, 'pdfProxy']);
+
+    // Auth pengelola
+    Route::post('/auth/login', [AdminApiController::class, 'login']);
+    Route::post('/auth/logout', [AdminApiController::class, 'logout']);
+    Route::get('/auth/me', [AdminApiController::class, 'me']);
+
+    // Admin (wajib sesi)
+    Route::middleware('admin.auth')->group(function () {
+        Route::post('/datasets/featured', [DatasetApiController::class, 'featuredStore']);
+        Route::post('/topics', [CatalogApiController::class, 'topics']);
+        Route::get('/import-logs', [AdminApiController::class, 'importLogs']);
+        Route::post('/ingestion', [AdminApiController::class, 'ingestion']);
+    });
+});
+
+// Facade CKAN v3
+Route::prefix('3/action')->group(function () {
+    Route::get('/package_search', [CkanController::class, 'packageSearch']);
+    Route::match(['get', 'post'], '/package_show', [CkanController::class, 'packageShow']);
+    Route::options('/package_search', fn () => response('', 200, [
+        'Access-Control-Allow-Origin' => '*',
+        'Access-Control-Allow-Methods' => 'GET, OPTIONS',
+        'Access-Control-Allow-Headers' => 'Content-Type, Authorization',
+    ]));
+    Route::options('/package_show', fn () => response('', 200, [
+        'Access-Control-Allow-Origin' => '*',
+        'Access-Control-Allow-Methods' => 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers' => 'Content-Type, Authorization',
+    ]));
+});

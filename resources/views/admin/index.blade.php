@@ -1,0 +1,535 @@
+@extends('layouts.admin')
+
+@section('title', 'Konsol Administrator & Manajemen Web - Satu Data Kalimantan Barat')
+
+@php
+    $tabs = [
+        ['id' => 'overview', 'label' => 'Ikhtisar Sistem', 'desc' => 'Ringkasan statistik metrik, kesehatan sistem, & aktivitas', 'icon' => 'layout-dashboard', 'count' => null],
+        ['id' => 'datasets', 'label' => 'Manajemen Dataset', 'desc' => 'Kurasi katalog, metadata SDI, & penentuan featured', 'icon' => 'database', 'count' => count($adminDatasets)],
+        ['id' => 'ingestion', 'label' => 'Ingestion Data OPD', 'desc' => 'Unggah & validasi batch data deret waktu CSV/Excel', 'icon' => 'upload-cloud', 'count' => null],
+        ['id' => 'topics', 'label' => 'Topik Urusan', 'desc' => 'Taksonomi urusan pemerintahan & pengelompokan sektor', 'icon' => 'folder-tree', 'count' => count($topics)],
+        ['id' => 'logs', 'label' => 'Log & Audit Trail', 'desc' => 'Rekam jejak transaksi ingestion & kurasi pengelola', 'icon' => 'clipboard-list', 'count' => count($importLogs)],
+    ];
+    $activeTabDef = collect($tabs)->firstWhere('id', $currentTab) ?? $tabs[0];
+    $roleBadge = match ($officer['role'] ?? '') {
+        'walidata_diskominfo' => ['label' => 'Walidata & TIK', 'class' => 'bg-emerald-100 text-emerald-800'],
+        'koordinator_bapperida' => ['label' => 'Bapperida & Makro', 'class' => 'bg-indigo-100 text-indigo-800'],
+        'pembina_bps' => ['label' => 'Pembina BPS', 'class' => 'bg-amber-100 text-amber-800'],
+        default => ['label' => 'Produsen OPD', 'class' => 'bg-blue-100 text-blue-800'],
+    };
+    $featuredCount = count(array_filter($adminDatasets, fn ($d) => ! empty($d['is_featured'])));
+    $recentLogs = array_slice($importLogs, 0, 4);
+    $tabTitle = $activeTabDef['label'];
+@endphp
+
+@section('content')
+<div class="min-h-screen bg-slate-50 text-slate-800 flex font-sans antialiased" x-data="{ mobileOpen: false }">
+    {{-- Sidebar --}}
+    <aside class="fixed inset-y-0 left-0 z-40 w-[260px] bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 lg:relative lg:z-auto" :class="mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'">
+        <div>
+            <div class="h-16 flex items-center justify-between border-b border-slate-200/80 px-3.5">
+                <a href="/admin" class="flex items-center gap-2.5 min-w-0 group">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-black text-sm shrink-0 shadow-xs"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-200"></i></div>
+                    <div class="min-w-0">
+                        <div class="font-extrabold text-slate-900 text-sm tracking-tight truncate leading-tight flex items-center gap-1.5">
+                            <span>SATU DATA</span>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300">ADMIN</span>
+                        </div>
+                        <div class="text-[10px] text-slate-500 font-semibold truncate">Kalimantan Barat</div>
+                    </div>
+                </a>
+                <button @click="mobileOpen = false" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="p-3.5 space-y-3">
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0">{{ strtoupper(mb_substr($officer['name'] ?? 'A', 0, 1)) }}</div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 truncate">{{ $officer['name'] ?? '-' }}</div>
+                            <div class="text-[10px] text-slate-500 truncate">{{ $officer['role_title'] ?? $officer['organization_name'] ?? '' }}</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full {{ $roleBadge['class'] }}">{{ $roleBadge['label'] }}</span>
+                        <span class="text-[9px] font-mono text-slate-400 truncate">{{ $officer['organization_slug'] ?? '' }}</span>
+                    </div>
+                </div>
+
+                <nav class="space-y-1">
+                    @foreach ($tabs as $tab)
+                        <a href="/admin?tab={{ $tab['id'] }}" class="flex items-start gap-2.5 px-3 py-2.5 rounded-xl transition {{ $currentTab === $tab['id'] ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100' }}">
+                            <i data-lucide="{{ $tab['icon'] }}" class="w-4 h-4 mt-0.5 shrink-0 {{ $currentTab === $tab['id'] ? 'text-white' : 'text-slate-400' }}"></i>
+                            <span class="min-w-0 flex-1">
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold truncate">{{ $tab['label'] }}</span>
+                                    @if ($tab['count'] !== null)
+                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full {{ $currentTab === $tab['id'] ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600' }}">{{ $tab['count'] }}</span>
+                                    @endif
+                                </span>
+                                <span class="block text-[10px] mt-0.5 leading-snug {{ $currentTab === $tab['id'] ? 'text-emerald-100' : 'text-slate-400' }}">{{ $tab['desc'] }}</span>
+                            </span>
+                        </a>
+                    @endforeach
+                </nav>
+            </div>
+        </div>
+
+        <div class="p-3.5 border-t border-slate-200/80 space-y-2">
+            <a href="/" target="_blank" class="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>Lihat Portal Publik</span>
+            </a>
+            <form method="POST" action="/admin/logout">
+                @csrf
+                <button type="submit" class="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i><span>Keluar dari Konsol</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <div x-show="mobileOpen" x-cloak @click="mobileOpen = false" class="fixed inset-0 bg-slate-900/50 z-30 lg:hidden"></div>
+
+    {{-- Main --}}
+    <div class="flex-1 flex flex-col min-w-0">
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-3 px-4 sm:px-6 sticky top-0 z-20">
+            <div class="flex items-center gap-3 min-w-0">
+                <button @click="mobileOpen = true" class="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-slate-900 truncate">{{ $tabTitle }}</div>
+                    <div class="text-[11px] text-slate-500 truncate hidden sm:block">{{ $activeTabDef['desc'] }}</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Basis Data PostgreSQL Lokal Terkoneksi
+                </span>
+                <span class="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">{{ $officer['nip'] ?? '' }}</span>
+            </div>
+        </header>
+
+        <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1 space-y-6">
+            {{-- ================= TAB OVERVIEW ================= --}}
+            @if ($currentTab === 'overview')
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-emerald-500/40 transition">
+                            <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Total Indikator Terdata</span><div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100"><i data-lucide="database" class="w-4 h-4"></i></div></div>
+                            <div class="text-3xl font-extrabold text-slate-900 mt-3 tabular-nums tracking-tight">{{ $stats['totalIndicators'] }}</div>
+                            <div class="text-[11px] text-emerald-700 font-semibold mt-2 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>{{ $featuredCount }} Indikator Unggulan Beranda</span></div>
+                        </div>
+                        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-teal-500/40 transition">
+                            <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Record Deret Waktu</span><div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center border border-teal-100"><i data-lucide="activity" class="w-4 h-4"></i></div></div>
+                            <div class="text-3xl font-extrabold text-slate-900 mt-3 tabular-nums tracking-tight">{{ number_format($stats['totalRecords'], 0, ',', '.') }}</div>
+                            <div class="text-[11px] text-teal-700 font-semibold mt-2 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span><span>{{ $periodLabel }}</span></div>
+                        </div>
+                        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-cyan-500/40 transition">
+                            <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">OPD Produsen Data</span><div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center border border-cyan-100"><i data-lucide="building-2" class="w-4 h-4"></i></div></div>
+                            <div class="text-3xl font-extrabold text-slate-900 mt-3 tabular-nums tracking-tight">{{ $stats['totalOPD'] }} Instansi</div>
+                            <div class="text-[11px] text-cyan-700 font-semibold mt-2 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyan-600"></span><span>Dinas, Badan &amp; Biro Pemprov</span></div>
+                        </div>
+                        <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:border-amber-500/40 transition">
+                            <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">Cakupan Wilayah</span><div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-100"><i data-lucide="map-pin" class="w-4 h-4"></i></div></div>
+                            <div class="text-3xl font-extrabold text-slate-900 mt-3 tabular-nums tracking-tight">{{ $stats['totalRegions'] }} Wilayah</div>
+                            <div class="text-[11px] text-amber-700 font-semibold mt-2 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span><span>1 Provinsi + 14 Kab/Kota</span></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-sm border border-emerald-800/40">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                            <div class="space-y-2 max-w-2xl">
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Standar Tata Kelola Data Perpres No. 39/2019</span></div>
+                                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Pusat Integrasi Satu Data Kalimantan Barat</h2>
+                                <p class="text-xs sm:text-sm text-slate-300 font-light leading-relaxed">Konsol ini menghubungkan seluruh siklus data pembangunan daerah: mulai dari verifikasi metadata standar SDI (MSIND), validasi kode wilayah BPS 6100–6114, hingga publikasi deret waktu terstruktur bagi pembuat kebijakan dan publik.</p>
+                            </div>
+                            <div class="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+                                <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-3.5 text-xs">
+                                    <div class="flex items-center gap-2 font-semibold text-white"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span><span>Basis Data PostgreSQL Terkoneksi</span></div>
+                                    <div class="text-[11px] text-slate-300 mt-1">Skema &amp; data hasil migrasi Supabase</div>
+                                </div>
+                                <a href="/admin?tab=ingestion" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-sm"><i data-lucide="upload-cloud" class="w-4 h-4"></i><span>Mulai Ingestion Data Baru</span></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-2 mb-4">
+                                    <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+                                    <div><h3 class="text-sm font-bold text-slate-900">Aksi Cepat Pengelola</h3><p class="text-[11px] text-slate-500">Jalan pintas alur operasional utama</p></div>
+                                </div>
+                                <div class="space-y-2.5">
+                                    <a href="/admin?tab=ingestion" class="w-full p-3 rounded-2xl border border-slate-200 hover:border-emerald-500/80 hover:bg-emerald-50/50 transition text-left flex items-center justify-between group">
+                                        <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center"><i data-lucide="upload-cloud" class="w-4 h-4"></i></div><div><div class="text-xs font-bold text-slate-900 group-hover:text-emerald-800 transition">Unggah Deret Waktu OPD</div><div class="text-[10px] text-slate-500">Impor CSV standar Tidy Data</div></div></div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition"></i>
+                                    </a>
+                                    <a href="/admin?tab=datasets" class="w-full p-3 rounded-2xl border border-slate-200 hover:border-emerald-500/80 hover:bg-emerald-50/50 transition text-left flex items-center justify-between group">
+                                        <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center"><i data-lucide="database" class="w-4 h-4"></i></div><div><div class="text-xs font-bold text-slate-900 group-hover:text-emerald-800 transition">Kurasi &amp; Status Unggulan</div><div class="text-[10px] text-slate-500">Pilih dataset sorotan beranda</div></div></div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition"></i>
+                                    </a>
+                                    <a href="/admin?tab=topics" class="w-full p-3 rounded-2xl border border-slate-200 hover:border-emerald-500/80 hover:bg-emerald-50/50 transition text-left flex items-center justify-between group">
+                                        <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center"><i data-lucide="folder-tree" class="w-4 h-4"></i></div><div><div class="text-xs font-bold text-slate-900 group-hover:text-emerald-800 transition">Topik Urusan Pemerintahan</div><div class="text-[10px] text-slate-500">{{ count($topics) }} sektor urusan aktif</div></div></div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-slate-100 text-[11px] text-slate-500 flex items-center gap-1.5"><i data-lucide="file-check-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Format baku data: Tidy Data &amp; BPS Kode 6100–6114</span></div>
+                        </div>
+
+                        <div class="lg:col-span-2 bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs">
+                            <div class="flex items-center justify-between gap-3 mb-4">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200"><i data-lucide="clipboard-list" class="w-4 h-4"></i></div>
+                                    <div><h3 class="text-sm font-bold text-slate-900">Aktivitas Ingestion Terbaru</h3><p class="text-[11px] text-slate-500">Rekam jejak pemutakhiran data oleh produsen data</p></div>
+                                </div>
+                                <a href="/admin?tab=logs" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800">Lihat semua</a>
+                            </div>
+                            @if (count($recentLogs) === 0)
+                                <div class="p-8 text-center text-xs text-slate-500">Belum ada aktivitas ingestion tercatat.</div>
+                            @else
+                                <div class="divide-y divide-slate-100">
+                                    @foreach ($recentLogs as $log)
+                                        <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold text-slate-900 truncate">{{ $log['dataset_title'] ?? 'Dataset' }}</div>
+                                                <div class="text-[11px] text-slate-500 truncate">{{ $log['filename'] }} &bull; {{ $log['uploaded_by'] }}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <span class="text-[11px] font-mono font-bold text-emerald-700">+{{ $log['inserted_rows'] }} baris</span>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border {{ ($log['verification_status'] ?? '') === 'verified' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200' }}">{{ ($log['verification_status'] ?? '') === 'verified' ? 'Terverifikasi' : 'Menunggu Review' }}</span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- ================= TAB DATASETS ================= --}}
+            @if ($currentTab === 'datasets')
+                <div class="space-y-4" x-data="adminDatasets">
+                    <div x-show="notice" x-cloak class="px-4 py-3 rounded-2xl text-xs flex flex-wrap items-center justify-between gap-2 border" :class="notice?.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'">
+                        <span x-text="notice?.text"></span>
+                        <button @click="notice = null" class="text-slate-400 hover:text-slate-600">&times;</button>
+                    </div>
+
+                    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row items-center gap-3">
+                        <div class="relative flex-1 w-full">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                            <input type="text" x-model="searchQuery" placeholder="Cari nama indikator, dinas produsen data, atau kata kunci..." class="w-full bg-slate-50 border border-slate-200/80 rounded-xl pl-10 pr-9 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-emerald-600 focus:bg-white font-medium transition">
+                            <button x-show="searchQuery" x-cloak @click="searchQuery = ''" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                        <div class="flex items-center gap-2 w-full md:w-auto">
+                            <select x-model="selectedTopic" class="flex-1 md:flex-initial bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-emerald-600 cursor-pointer font-medium">
+                                <option value="all">Semua Topik ({{ count($topics) }})</option>
+                                @foreach ($topics as $t)<option value="{{ $t['slug'] }}">{{ $t['name'] }}</option>@endforeach
+                            </select>
+                            <select x-model="selectedOrg" class="flex-1 md:flex-initial max-w-[220px] bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-emerald-600 cursor-pointer font-medium truncate">
+                                <option value="all">Semua OPD ({{ count($organizations) }})</option>
+                                @foreach ($organizations as $o)<option value="{{ $o['slug'] }}">{{ $o['name'] }}</option>@endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 px-1 bg-white p-3.5 rounded-2xl border border-slate-200/80">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span>Menampilkan <strong class="text-slate-800 font-bold" x-text="filtered.length"></strong> dari {{ count($adminDatasets) }} dataset</span>
+                            <span class="text-slate-300 hidden sm:inline">&bull;</span>
+                            <span class="inline-flex items-center gap-1 font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 text-[11px]"><i data-lucide="star" class="w-3 h-3 fill-amber-500 text-amber-500"></i><span><span x-text="featuredTotal"></span> Unggulan Beranda</span></span>
+                        </div>
+                        <span class="text-[11px] text-slate-400">Klik tombol status untuk mengubah unggulan beranda (langsung tersimpan ke database).</span>
+                    </div>
+
+                    <div class="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50/90 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+                                    <tr><th class="py-3 px-4">Indikator Dataset</th><th class="py-3 px-4">OPD Produsen</th><th class="py-3 px-4">Topik Urusan</th><th class="py-3 px-4 text-center">Status Beranda</th><th class="py-3 px-4 text-center">Record Deret Waktu</th><th class="py-3 px-4 text-right">Aksi Manajemen</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-if="filtered.length === 0">
+                                        <tr><td colspan="6" class="py-12 text-center text-slate-500"><i data-lucide="database" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i><div class="text-sm font-bold text-slate-700">Tidak Ada Dataset Ditemukan</div><div class="text-xs text-slate-400 mt-1">Coba sesuaikan kata kunci pencarian atau reset filter OPD &amp; Topik.</div></td></tr>
+                                    </template>
+                                    <template x-for="d in filtered" :key="d.id">
+                                        <tr class="hover:bg-slate-50/80 transition group">
+                                            <td class="py-3.5 px-4 font-semibold text-slate-900 max-w-[320px]">
+                                                <div class="line-clamp-1 font-bold text-slate-900 group-hover:text-emerald-700 transition" x-text="d.title"></div>
+                                                <div class="text-[11px] text-slate-400 font-mono mt-0.5 truncate"><span x-text="d.slug"></span> &bull; <span class="text-emerald-700 font-semibold" x-text="d.unit"></span></div>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-slate-600 max-w-[200px]"><span class="line-clamp-1 font-medium" x-text="d.organization?.name"></span></td>
+                                            <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold" x-text="d.topic?.name || 'Umum'"></span></td>
+                                            <td class="py-3.5 px-4 text-center">
+                                                <button @click="toggleFeatured(d)" :disabled="savingId === d.id" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer shadow-2xs disabled:opacity-50" :class="d.is_featured ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'">
+                                                    <i data-lucide="star" class="w-3.5 h-3.5" :class="d.is_featured ? 'fill-amber-500 text-amber-500' : 'text-slate-400'"></i>
+                                                    <span x-text="savingId === d.id ? 'Menyimpan...' : (d.is_featured ? 'Unggulan Beranda' : 'Jadikan Unggulan')"></span>
+                                                </button>
+                                            </td>
+                                            <td class="py-3.5 px-4 text-center"><span class="font-mono font-bold text-slate-700" x-text="fmtNumber(d.records_count, 0)"></span> <span class="text-[10px] text-slate-400">baris</span></td>
+                                            <td class="py-3.5 px-4 text-right">
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <a :href="'/dataset/' + d.slug" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold text-[11px]"><i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Lihat</span></a>
+                                                    <a :href="'/admin?tab=ingestion&dataset=' + d.slug" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px]"><i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i><span>Ingestion</span></a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- ================= TAB INGESTION ================= --}}
+            @if ($currentTab === 'ingestion')
+                <div class="space-y-6" x-data="adminIngestion">
+                    <div class="border rounded-3xl p-5 shadow-xs transition" :class="isAllowed ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950' : 'bg-rose-50/80 border-rose-200 text-rose-950'">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0 shadow-2xs" :class="isAllowed ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'">
+                                <i data-lucide="shield-check" class="w-6 h-6" x-show="isAllowed"></i>
+                                <i data-lucide="shield-alert" class="w-6 h-6" x-show="!isAllowed" x-cloak></i>
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-sm flex flex-wrap items-center gap-2">
+                                    <span x-text="isAllowed ? 'Wewenang Operator Terverifikasi' : 'Peringatan Batasan Hak Akses Produsen Data'"></span>
+                                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full" :class="isAllowed ? 'bg-emerald-200/70 text-emerald-900' : 'bg-rose-200/70 text-rose-900'" x-text="officer?.role_title || officer?.role || ''"></span>
+                                </div>
+                                <p class="text-xs text-slate-600 mt-0.5">Operator aktif: <strong class="text-slate-900" x-text="officer?.name"></strong> &bull; <span class="font-medium" x-text="officer?.organization_name"></span><span x-show="!isAllowed" class="text-rose-700 block sm:inline sm:ml-1 font-semibold">(Wewenang akun terbatas pada lingkup urusan instansi yang bersangkutan)</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs space-y-4">
+                            <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="database" class="w-4 h-4"></i></div><h3 class="text-sm font-bold text-slate-900">Langkah 1: Tentukan Indikator Dataset Sasaran</h3></div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Indikator Data yang Akan Dimutakhirkan:</label>
+                                <select x-model="selectedDatasetId" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 outline-none focus:border-emerald-600 focus:bg-white cursor-pointer font-medium">
+                                    <template x-for="d in datasets" :key="d.id"><option :value="d.id" x-text="d.title + ' (' + (d.organization?.name || '-') + ')'"></option></template>
+                                </select>
+                            </div>
+                            <template x-if="selectedDataset">
+                                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 text-xs space-y-2">
+                                    <div class="flex items-center justify-between"><span class="text-slate-500">Produsen Data Resmi:</span><span class="font-bold text-slate-900 text-right" x-text="selectedDataset.organization?.name"></span></div>
+                                    <div class="flex items-center justify-between"><span class="text-slate-500">Satuan Pengukuran:</span><span class="font-mono font-bold text-emerald-700" x-text="selectedDataset.unit"></span></div>
+                                    <div class="flex items-center justify-between"><span class="text-slate-500">Frekuensi Publikasi:</span><span class="capitalize text-slate-700 font-semibold" x-text="selectedDataset.frequency"></span></div>
+                                    <div class="flex items-center justify-between"><span class="text-slate-500">Topik Urusan:</span><span class="text-slate-700 font-medium" x-text="selectedDataset.topic?.name"></span></div>
+                                    <div class="flex items-center justify-between"><span class="text-slate-500">Kategori Disagregasi:</span><span class="text-slate-700 font-medium font-mono" x-text="(selectedDataset.categories || []).map(c => c.code).join(', ') || 'Tanpa kategori'"></span></div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-2 mb-2"><div class="w-7 h-7 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i></div><h3 class="text-sm font-bold text-slate-900">Langkah 2: Format Template</h3></div>
+                                <p class="text-xs text-slate-500 leading-relaxed mt-1">Unduh berkas acuan CSV yang telah terisi kode wilayah resmi untuk menjamin konsistensi integrasi.</p>
+                            </div>
+                            <div class="pt-4">
+                                <button @click="downloadTemplate()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"><i data-lucide="download" class="w-4 h-4 text-emerald-400"></i><span>Unduh Template CSV</span></button>
+                                <div class="text-[10px] text-slate-400 text-center mt-2">Format Tidy Data: kode_bps, nama, tahun, kategori, nilai</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs space-y-4">
+                        <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"><i data-lucide="upload-cloud" class="w-4 h-4"></i></div><h3 class="text-sm font-bold text-slate-900">Langkah 3: Unggah Berkas Deret Waktu (CSV)</h3></div>
+                        <div class="border-2 border-dashed border-slate-300 hover:border-emerald-600 rounded-2xl p-8 text-center bg-slate-50/70 hover:bg-emerald-50/20 transition">
+                            <input type="file" accept=".csv,.txt" id="admin-csv-upload-modular" @change="onFileUpload($event)" class="hidden">
+                            <label for="admin-csv-upload-modular" class="cursor-pointer flex flex-col items-center gap-2.5">
+                                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center shadow-2xs"><i data-lucide="upload-cloud" class="w-6 h-6"></i></div>
+                                <span class="text-sm font-extrabold text-slate-900">Pilih Berkas CSV dari Komputer Anda</span>
+                                <span class="text-xs text-slate-500">Header wajib: <span class="font-mono">region_code, year, value</span> • Opsional: <span class="font-mono">category_code, status</span></span>
+                                <span class="text-[11px] text-slate-400" x-show="fileName" x-text="fileName ? 'Berkas terpilih: ' + fileName : ''"></span>
+                            </label>
+                        </div>
+
+                        <template x-if="parsedRows.length > 0">
+                            <div class="space-y-3">
+                                <div class="flex flex-wrap items-center gap-2 text-xs">
+                                    <span class="font-bold text-slate-700">Pratinjau Baris:</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold" x-text="validCount + ' valid'"></span>
+                                    <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-bold" x-text="invalidCount + ' ditolak'"></span>
+                                </div>
+                                <div class="overflow-x-auto max-h-80 overflow-y-auto thin-scroll rounded-2xl border border-slate-200">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="bg-slate-50 sticky top-0 text-[10px] uppercase text-slate-500 border-b border-slate-200"><tr><th class="p-2.5">Baris</th><th class="p-2.5">Kode</th><th class="p-2.5">Wilayah</th><th class="p-2.5">Tahun</th><th class="p-2.5">Kategori</th><th class="p-2.5 text-right">Nilai</th><th class="p-2.5">Status</th><th class="p-2.5">Validasi</th></tr></thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <template x-for="row in parsedRows" :key="row.line">
+                                                <tr :class="row.isValid ? '' : 'bg-rose-50/60'">
+                                                    <td class="p-2.5 font-mono text-slate-400" x-text="row.line"></td>
+                                                    <td class="p-2.5 font-mono text-slate-600" x-text="row.region_code"></td>
+                                                    <td class="p-2.5 text-slate-700" x-text="row.region_name"></td>
+                                                    <td class="p-2.5 font-mono" x-text="row.year"></td>
+                                                    <td class="p-2.5 font-mono" x-text="row.category || '-'"></td>
+                                                    <td class="p-2.5 text-right font-mono font-bold" x-text="fmtNumber(row.value, 2)"></td>
+                                                    <td class="p-2.5" x-text="row.status"></td>
+                                                    <td class="p-2.5">
+                                                        <template x-if="row.isValid"><span class="text-emerald-700 font-bold">OK</span></template>
+                                                        <template x-if="!row.isValid"><span class="text-rose-700 font-semibold" x-text="row.errors[0]"></span></template>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                                    <span class="text-[11px] text-slate-500">Hanya baris valid yang akan dikirim ke server. Identitas pengunggah diambil otomatis dari sesi.</span>
+                                    <button @click="commit()" :disabled="isSubmitting || validCount === 0" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                        <span x-text="isSubmitting ? 'Menyimpan ke Database...' : 'Simpan ' + validCount + ' Baris Valid'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="submitResult">
+                            <div class="p-4 rounded-2xl border text-xs font-medium" :class="submitResult.success ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'" x-text="submitResult.message"></div>
+                        </template>
+                    </div>
+                </div>
+            @endif
+
+            {{-- ================= TAB TOPICS ================= --}}
+            @if ($currentTab === 'topics')
+                <div class="space-y-6" x-data="adminTopics">
+                    <div x-show="notice" x-cloak class="px-4 py-3 rounded-2xl text-xs border" :class="notice?.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'" x-text="notice?.text"></div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs">
+                        <div>
+                            <div class="flex items-center gap-2"><div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100"><i data-lucide="folder-tree" class="w-4 h-4"></i></div><h3 class="text-base font-extrabold text-slate-900 tracking-tight">Taksonomi &amp; Topik Urusan Pemerintahan</h3></div>
+                            <p class="text-xs text-slate-500 mt-1">Topik urusan dikalibrasi secara dinamis dengan indeks agregasi dataset aktif di portal Satu Data Kalbar.</p>
+                        </div>
+                        <button @click="showForm = true" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-xs cursor-pointer self-start sm:self-auto"><i data-lucide="plus" class="w-4 h-4"></i><span>Tambah Topik Urusan</span></button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <template x-for="t in topics" :key="t.id">
+                            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/50 hover:shadow-xs transition group">
+                                <div>
+                                    <div class="flex items-center justify-between mb-3.5">
+                                        <div class="w-10 h-10 rounded-xl flex items-center justify-center border" :class="bgFor(t)"><i :data-lucide="iconFor(t)" class="w-5 h-5"></i></div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold border border-slate-200" x-text="t.slug"></span>
+                                            <span class="text-xs font-extrabold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200" x-text="(t.datasetCount ?? 0) + ' Dataset'"></span>
+                                        </div>
+                                    </div>
+                                    <h4 class="font-extrabold text-slate-900 text-base group-hover:text-emerald-700 transition" x-text="t.name"></h4>
+                                    <p class="text-xs text-slate-500 mt-1.5 leading-relaxed line-clamp-2" x-text="t.description || 'Indikator pembangunan sektoral Provinsi Kalimantan Barat'"></p>
+                                </div>
+                                <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">
+                                    <a :href="'/dataset?topic=' + t.slug" target="_blank" class="text-xs text-emerald-700 hover:text-emerald-800 font-bold flex items-center gap-1 group-hover:underline"><span>Lihat Dataset Terafiliasi</span><i data-lucide="chevron-right" class="w-3.5 h-3.5 text-emerald-600"></i></a>
+                                    <span class="text-[10px] text-slate-400 font-mono truncate max-w-[140px]" x-text="'ID: ' + t.id"></span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div x-show="showForm" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in" @click.self="showForm = false">
+                        <form @submit.prevent="submit()" class="bg-white border border-slate-200/90 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+                            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100"><i data-lucide="folder-tree" class="w-4 h-4"></i></div>
+                                    <div><h3 class="font-extrabold text-slate-900 text-sm">Tambah Topik Urusan Pemerintahan</h3><p class="text-[11px] text-slate-500">Kalibrasi taksonomi klasifikasi data sektoral</p></div>
+                                </div>
+                                <button type="button" @click="showForm = false" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+                            </div>
+                            <div class="space-y-3.5 text-xs">
+                                <div>
+                                    <label class="block text-slate-700 font-semibold mb-1">Nama Sektor / Topik Urusan:</label>
+                                    <input type="text" required x-model="name" @input="suggestSlug()" placeholder="Contoh: Energi & Sumber Daya Mineral" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 outline-none focus:border-emerald-600 focus:bg-white font-medium transition">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-700 font-semibold mb-1">Slug URL Identifikasi (Unik):</label>
+                                    <input type="text" required x-model="slug" placeholder="energi-sdm" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 outline-none focus:border-emerald-600 focus:bg-white font-mono transition">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-700 font-semibold mb-1">Deskripsi Singkat:</label>
+                                    <textarea rows="2" x-model="description" placeholder="Indikator bauran energi baru terbarukan, ketenagalistrikan, dan konservasi sumber daya alam..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-900 outline-none focus:border-emerald-600 focus:bg-white resize-none font-medium transition"></textarea>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                                <button type="button" @click="showForm = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Batal</button>
+                                <button type="submit" :disabled="saving" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs disabled:opacity-50" x-text="saving ? 'Menyimpan...' : 'Simpan Topik'"></button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endif
+
+            {{-- ================= TAB LOGS ================= --}}
+            @if ($currentTab === 'logs')
+                <div class="space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200/90 rounded-3xl p-6 shadow-xs">
+                        <div>
+                            <div class="flex items-center gap-2"><div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100"><i data-lucide="clipboard-list" class="w-4 h-4"></i></div><h3 class="text-base font-extrabold text-slate-900 tracking-tight">Jejak Audit &amp; Riwayat Ingestion (Audit Trail)</h3></div>
+                            <p class="text-xs text-slate-500 mt-1">Merekam seluruh rekam jejak pemutakhiran deret waktu dengan atribusi identitas NIP petugas produsen data resmi.</p>
+                        </div>
+                        <span class="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 self-start sm:self-auto">Total Log: {{ count($importLogs) }}</span>
+                    </div>
+                    <div class="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50/90 text-slate-600 text-[10px] uppercase font-mono tracking-wider border-b border-slate-200">
+                                    <tr><th class="py-3 px-4">Waktu &amp; Berkas</th><th class="py-3 px-4">Dataset Sasaran</th><th class="py-3 px-4">Petugas Pengunggah (NIP / Instansi)</th><th class="py-3 px-4 text-center">Jumlah Baris</th><th class="py-3 px-4 text-center">Status Verifikasi</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    @forelse ($importLogs as $log)
+                                        <tr class="hover:bg-slate-50/80 transition">
+                                            <td class="py-3.5 px-4 font-mono">
+                                                <div class="font-bold text-slate-900 text-xs flex items-center gap-1.5"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i><span class="truncate max-w-[200px]">{{ $log['filename'] }}</span></div>
+                                                <div class="text-[10px] text-slate-400 mt-0.5">{{ $log['uploaded_at'] ? \Carbon\Carbon::parse($log['uploaded_at'])->translatedFormat('j M Y, H:i') : '-' }}</div>
+                                            </td>
+                                            <td class="py-3.5 px-4 font-semibold text-slate-900 max-w-[240px]"><span class="line-clamp-1">{{ $log['dataset_title'] ?? '-' }}</span></td>
+                                            <td class="py-3.5 px-4 text-slate-600 text-xs max-w-[280px]"><div class="font-medium text-slate-900 line-clamp-1">{{ $log['uploaded_by'] ?? '-' }}</div></td>
+                                            <td class="py-3.5 px-4 text-center font-mono font-extrabold text-emerald-700">{{ $log['inserted_rows'] }}</td>
+                                            <td class="py-3.5 px-4 text-center">
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ ($log['verification_status'] ?? '') === 'verified' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                                                    <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600"></i><span>{{ ($log['verification_status'] ?? '') === 'verified' ? 'Terverifikasi' : 'Menunggu Review' }}</span>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="5" class="py-12 text-center text-slate-500">Belum ada log ingestion.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </main>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+@if ($currentTab === 'datasets')
+<script>
+window.__ADMIN_DATASETS__ = {!! js_json([
+    'datasets' => $adminDatasets,
+    'topics' => array_map(fn ($t) => ['id' => $t['id'], 'name' => $t['name'], 'slug' => $t['slug']], $topics),
+    'organizations' => array_map(fn ($o) => ['id' => $o['id'], 'name' => $o['name'], 'slug' => $o['slug']], $organizations),
+]) !!};
+</script>
+@endif
+@if ($currentTab === 'ingestion')
+<script>
+window.__ADMIN_INGESTION__ = {!! js_json([
+    'datasets' => array_map(fn ($d) => [
+        'id' => $d['id'], 'slug' => $d['slug'], 'title' => $d['title'], 'unit' => $d['unit'], 'frequency' => $d['frequency'],
+        'organization' => $d['organization'], 'topic' => $d['topic'], 'categories' => $d['categories'],
+    ], $adminDatasets),
+    'regions' => array_map(fn ($r) => ['code' => $r['code'], 'name' => $r['name']], $regions),
+    'officer' => $officer,
+    'preselect' => (string) request()->query('dataset', ''),
+]) !!};
+</script>
+@endif
+@if ($currentTab === 'topics')
+<script>
+window.__ADMIN_TOPICS__ = {!! js_json(['topics' => $topics]) !!};
+</script>
+@endif
+@endpush
