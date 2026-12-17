@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminApiController;
+use App\Http\Controllers\Api\AdminDatasetApiController;
 use App\Http\Controllers\Api\CatalogApiController;
 use App\Http\Controllers\Api\CkanController;
 use App\Http\Controllers\Api\DatasetApiController;
@@ -44,6 +45,13 @@ Route::prefix('v1')->group(function () {
         Route::get('/narrative/versions', [AdminApiController::class, 'narrativeVersionsIndex']);
         Route::post('/narrative/versions', [AdminApiController::class, 'narrativeVersionsStore']);
         Route::post('/narrative/versions/{id}', [AdminApiController::class, 'narrativeVersionsTransition']);
+
+        // CRUD Tabel Statistik / Dataset, Desain Tampilan, Template Excel & Parser Unggahan
+        Route::post('/admin/datasets', [AdminDatasetApiController::class, 'store']);
+        Route::put('/admin/datasets/{id}', [AdminDatasetApiController::class, 'update']);
+        Route::get('/admin/datasets/{id}/records', [AdminDatasetApiController::class, 'records']);
+        Route::get('/admin/datasets/{id}/template', [AdminDatasetApiController::class, 'templateXlsx']);
+        Route::post('/admin/ingestion/parse-file', [AdminDatasetApiController::class, 'parseFile']);
     });
 });
 

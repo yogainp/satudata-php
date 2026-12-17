@@ -316,6 +316,12 @@ class DatasetService
         $result['quality'] = $quality;
         $result['has_categories'] = (bool) ($raw['has_categories'] ?? false);
         $result['is_featured'] = (bool) ($raw['is_featured'] ?? false);
+        $rawPresentation = $raw['presentation_config'] ?? null;
+        if (is_string($rawPresentation) && $rawPresentation !== '') {
+            $rawPresentation = json_decode($rawPresentation, true);
+        }
+        $result['presentation_config'] = is_array($rawPresentation) ? $rawPresentation : null;
+        $result['presentation'] = \App\Support\TablePresentation::resolve($result);
         unset($result['dataset_resources'], $result['directory_items']);
 
         return $result;

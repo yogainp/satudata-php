@@ -47,6 +47,16 @@ class AdminController extends Controller
             $deltaYoY = ($prevValue !== null && $prevValue != 0.0 && $latestValue !== null)
                 ? (($latestValue - $prevValue) / abs($prevValue)) * 100
                 : 0.0;
+            $rawPres = $m['presentation_config'] ?? null;
+            if (is_string($rawPres) && $rawPres !== '') {
+                $rawPres = json_decode($rawPres, true);
+            }
+            $presResolved = \App\Support\TablePresentation::resolve([
+                'has_categories' => (bool) $m['has_categories'],
+                'categories' => $m['categories'] ?? [],
+                'has_spatial' => (bool) ($stat['has_spatial'] ?? true),
+                'presentation_config' => is_array($rawPres) ? $rawPres : null,
+            ]);
             $adminDatasets[] = [
                 'id' => (string) $m['id'],
                 'slug' => $m['slug'],
@@ -65,6 +75,8 @@ class AdminController extends Controller
                 'organization' => ['id' => (string) ($m['organization']['id'] ?? ''), 'name' => $m['organization']['name'] ?? '-', 'slug' => $m['organization']['slug'] ?? '-'],
                 'topic' => ['id' => (string) ($m['topic']['id'] ?? ''), 'name' => $m['topic']['name'] ?? '-', 'slug' => $m['topic']['slug'] ?? '-'],
                 'categories' => array_map(fn ($c) => ['code' => $c['code'], 'name' => $c['name']], $m['categories'] ?? []),
+                'metadataSDI' => $m['metadataSDI'] ?? null,
+                'presentation' => $presResolved,
             ];
         }
 
@@ -77,6 +89,7 @@ class AdminController extends Controller
         return view('admin.index', [
             'periodLabel' => $periodLabel,
             'officer' => $officer,
+            'canCurate' => $officer ? AuthService::canCurate($officer) : false,
             'currentTab' => $currentTab,
             'stats' => $stats,
             'topics' => $topics,

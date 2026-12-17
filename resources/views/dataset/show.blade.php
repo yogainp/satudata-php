@@ -38,6 +38,12 @@
                 </button>
                 <div x-show="isDownloadOpen" x-cloak class="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-40 animate-in">
                     <div class="px-3 py-1.5 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">Pilih Format Berkas</div>
+                    <a href="/api/v1/datasets/{{ $dataset['slug'] }}/export?format=xlsx-matrix" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-emerald-50 flex items-center justify-between text-slate-700 hover:text-emerald-800 transition cursor-pointer">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="table" class="w-4 h-4 text-emerald-700 shrink-0"></i>
+                            <div><div class="font-bold text-slate-900">Excel Matriks (Gaya BPS)</div><div class="text-[10px] text-slate-500">Tabel siap cetak (Wilayah &times; Tahun)</div></div>
+                        </div>
+                    </a>
                     <a href="/api/v1/datasets/{{ $dataset['slug'] }}/export?format=csv" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-emerald-700 transition cursor-pointer">
                         <div class="flex items-center gap-2">
                             <i data-lucide="file-text" class="w-4 h-4 text-emerald-600 shrink-0"></i>
@@ -193,11 +199,11 @@
 
     {{-- Tabs --}}
     <div class="flex border-b border-slate-200 mb-6 gap-2 overflow-x-auto pb-1 text-xs sm:text-sm font-semibold text-slate-600 max-w-full">
-        <button @click="activeTab = 'chart'" :class="activeTab === 'chart' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="line-chart" class="w-4 h-4 shrink-0"></i><span>Grafik Tren &amp; Komposisi</span></button>
-        <button @click="activeTab = 'ranking'" :class="activeTab === 'ranking' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="trophy" class="w-4 h-4 shrink-0"></i><span>Peringkat 14 Daerah</span></button>
-        <button @click="activeTab = 'map'" :class="activeTab === 'map' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="map" class="w-4 h-4 shrink-0"></i><span>Peta Tematik Spasial</span></button>
-        <button @click="activeTab = 'compare'" :class="activeTab === 'compare' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="git-compare" class="w-4 h-4 shrink-0"></i><span>Perbandingan Antar-Daerah</span></button>
-        <button @click="activeTab = 'table'" :class="activeTab === 'table' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="table" class="w-4 h-4 shrink-0"></i><span>Tabel Data &amp; Filter</span></button>
+        <button @click="activeTab = 'table'" :class="activeTab === 'table' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="table" class="w-4 h-4 shrink-0"></i><span>Tabel Statistik</span></button>
+        <button x-show="presentation.show_chart" @click="activeTab = 'chart'" :class="activeTab === 'chart' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="line-chart" class="w-4 h-4 shrink-0"></i><span>Grafik Tren &amp; Komposisi</span></button>
+        <button x-show="presentation.show_ranking" @click="activeTab = 'ranking'" :class="activeTab === 'ranking' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="trophy" class="w-4 h-4 shrink-0"></i><span>Peringkat 14 Daerah</span></button>
+        <button x-show="presentation.show_map" @click="activeTab = 'map'" :class="activeTab === 'map' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="map" class="w-4 h-4 shrink-0"></i><span>Peta Tematik Spasial</span></button>
+        <button x-show="presentation.show_compare" @click="activeTab = 'compare'" :class="activeTab === 'compare' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="git-compare" class="w-4 h-4 shrink-0"></i><span>Perbandingan Antar-Daerah</span></button>
         <button @click="activeTab = 'sdi'" :class="activeTab === 'sdi' ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'hover:bg-slate-100 text-slate-700'" class="py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl transition flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap"><i data-lucide="file-text" class="w-4 h-4 shrink-0"></i><span>Metadata SDI &amp; Panduan Baca</span></button>
     </div>
 
@@ -467,22 +473,101 @@
         </div>
     </div>
 
-    {{-- TAB 5: TABLE --}}
+    {{-- TAB 5: TABLE (BPS MATRIX + TIDY DATA) --}}
     <div x-show="activeTab === 'table'" x-cloak class="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs space-y-6 animate-in">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2.5">
                 <div class="p-2 bg-emerald-100/70 text-emerald-800 rounded-xl"><i data-lucide="table" class="w-5 h-5 text-emerald-700"></i></div>
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Tabel Data Lengkap</h3>
-                    <p class="text-xs text-slate-500">Telusuri baris data berdasarkan wilayah, tahun, dan kategori. Anda dapat menyortir kolom dan mengekspor hasilnya langsung ke Excel atau CSV.</p>
+                    <h3 class="text-base font-bold text-slate-900">Tabel Statistik — {{ $dataset['title'] }}</h3>
+                    <p class="text-xs text-slate-500">Tampilan matriks siap baca gaya BPS (baris &times; kolom) atau beralih ke data mentah Tidy Data untuk analisis lanjutan.</p>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                <button x-show="tableIsFiltered" x-cloak @click="resetTableFilters()" class="flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-semibold transition cursor-pointer border border-rose-200"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Reset Filter</span></button>
-                <button @click="exportTableGeoJSON()" class="flex items-center gap-1.5 px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>GeoJSON</span></button>
-                <button @click="exportTableXLSX()" class="flex items-center gap-1.5 px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Ekspor Excel</span></button>
-                <button @click="exportTableCSV()" class="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>Ekspor CSV (<span x-text="tableFiltered.length"></span>)</span></button>
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                    <button @click="tableSubView = 'matrix'" :class="tableSubView === 'matrix' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Tabel Matriks (BPS)</button>
+                    <button @click="tableSubView = 'tidy'" :class="tableSubView === 'tidy' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Data Mentah (Tidy)</button>
+                </div>
+                <button @click="exportMatrixXLSX()" class="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Excel Matriks</span></button>
+                <button x-show="tableSubView === 'tidy'" @click="exportTableCSV()" class="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV Tidy (<span x-text="tableFiltered.length"></span>)</span></button>
             </div>
+        </div>
+
+        {{-- SUB-VIEW A: BPS MATRIX TABLE --}}
+        <div x-show="tableSubView === 'matrix'" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/80 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400"></i>
+                        <input type="text" x-model="matrixSearch" placeholder="Cari wilayah / baris..." class="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-600 w-48">
+                    </div>
+                    <select x-model="matrixLayout" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
+                        <option value="region_by_year">Pola: Wilayah &times; Tahun</option>
+                        <option value="region_by_category" x-show="hasCategories">Pola: Wilayah &times; Kategori</option>
+                        <option value="category_by_year" x-show="hasCategories">Pola: Kategori &times; Tahun</option>
+                    </select>
+                    <select x-show="matrixLayout === 'region_by_category'" x-model.number="matrixYear" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
+                        <template x-for="yr in availableYears" :key="yr"><option :value="yr" x-text="'Tahun ' + yr"></option></template>
+                    </select>
+                    <select x-model="matrixSort" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
+                        <option value="bps_code">Urut: Kode BPS</option>
+                        <option value="name_asc">Urut: Nama (A–Z)</option>
+                        <option value="latest_desc">Urut: Nilai Tertinggi</option>
+                        <option value="latest_asc">Urut: Nilai Terendah</option>
+                    </select>
+                </div>
+                <div class="text-[11px] text-slate-500 font-medium">
+                    Satuan: <strong class="text-emerald-800">{{ $dataset['unit'] }}</strong>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs">
+                <table class="w-full text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                            <th class="py-3 px-4 text-left sticky left-0 bg-slate-900 z-10 min-w-[210px] border-r border-slate-700" x-text="matrixModel.rowHeader"></th>
+                            <template x-for="col in matrixModel.columns" :key="col.key">
+                                <th class="py-3 px-4 text-right whitespace-nowrap tabular-nums font-bold" x-text="col.label"></th>
+                            </template>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <template x-if="matrixModel.rows.length === 0">
+                            <tr><td :colspan="matrixModel.columns.length + 1" class="py-10 text-center text-slate-400">Tidak ada baris yang cocok dengan pencarian.</td></tr>
+                        </template>
+                        <template x-for="row in matrixModel.rows" :key="row.key">
+                            <tr :class="row.isProvince ? 'bg-emerald-50/90 font-extrabold text-emerald-950 border-t-2 border-emerald-300' : 'hover:bg-slate-50/90 text-slate-800'">
+                                <td class="py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/80 whitespace-nowrap" :class="row.isProvince ? 'bg-emerald-50 font-extrabold text-emerald-950' : 'bg-white font-semibold text-slate-800'">
+                                    <span class="font-mono text-[10px] text-slate-400 mr-1.5" x-text="row.code"></span>
+                                    <span x-text="row.label"></span>
+                                </td>
+                                <template x-for="col in matrixModel.columns" :key="col.key">
+                                    <td class="py-2.5 px-4 text-right tabular-nums whitespace-nowrap" :class="row.cells[col.key]?.value === null ? 'text-slate-300' : (row.isProvince ? 'font-extrabold text-emerald-950' : 'font-medium text-slate-900')">
+                                        <span x-text="row.cells[col.key]?.display ?? '-'"></span>
+                                        <span x-show="row.cells[col.key]?.provisional" class="text-amber-600 font-bold ml-0.5" title="Angka sementara (provisional)">**</span>
+                                    </td>
+                                </template>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500 px-1">
+                <div>
+                    <span>Keterangan: <strong class="text-slate-700">-</strong> data tidak tersedia &bull; <strong class="text-amber-600">**</strong> angka sementara (provisional).</span>
+                    <span x-show="presentation.footnote" class="block sm:inline sm:ml-2 text-slate-700 font-medium" x-text="'Catatan: ' + presentation.footnote"></span>
+                </div>
+                <span class="text-slate-400">Sumber: {{ $dataset['organization']['name'] ?? '-' }}</span>
+            </div>
+        </div>
+
+        {{-- SUB-VIEW B: TIDY DATA TABLE --}}
+        <div x-show="tableSubView === 'tidy'" x-cloak class="space-y-6">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+            <button x-show="tableIsFiltered" x-cloak @click="resetTableFilters()" class="flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-semibold transition cursor-pointer border border-rose-200"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Reset Filter</span></button>
+            <button @click="exportTableGeoJSON()" class="flex items-center gap-1.5 px-3 py-2 bg-sky-700 hover:bg-sky-800 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>GeoJSON</span></button>
+            <button @click="exportTableXLSX()" class="flex items-center gap-1.5 px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Ekspor Excel Tidy</span></button>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
@@ -564,6 +649,7 @@
                 <button @click="tableGoPage(tableSafePage + 1)" :disabled="tableSafePage === tablePageCount" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
                 <button @click="tableGoPage(tablePageCount)" :disabled="tableSafePage === tablePageCount" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"><i data-lucide="chevrons-right" class="w-4 h-4"></i></button>
             </div>
+        </div>
         </div>
     </div>
 
@@ -696,6 +782,7 @@ window.__DATASET__ = {!! js_json([
     'regions' => array_map(fn ($r) => ['code' => $r['code'], 'name' => $r['name'], 'type' => $r['type']], $regions),
     'provinceCode' => $provinceCode,
     'provinceName' => portal('provinceName'),
+    'presentation' => $presentation,
     'narratives' => array_map(fn ($n) => ['headline' => $n['headline'], 'narrative_body' => $n['narrative_body'], 'key_takeaways' => $n['key_takeaways'] ?? [], 'provider' => $n['provider'] ?? 'rule_engine'], $narratives),
 ]) !!};
 </script>

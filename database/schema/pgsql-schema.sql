@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 0EBHMrnjhxuUL7Dl11ebWiGPlHYpSliq1yx50jlfB9vwDiA0JjtkcfJYVR3TDfZ
+\restrict MifAdaUcEK128DslqU5c2rYHtkNJYuRILfKle0GnUlFJ1oz8tet2EY1HA6qYc7J
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 17.12
@@ -1405,6 +1405,7 @@ CREATE TABLE public.datasets (
     alias_slugs text[] DEFAULT '{}'::text[] NOT NULL,
     archived_at timestamp with time zone,
     archived_by character varying(50),
+    presentation_config jsonb,
     CONSTRAINT datasets_aggregation_method_check CHECK (((aggregation_method IS NULL) OR ((aggregation_method)::text = ANY (ARRAY[('sum'::character varying)::text, ('mean'::character varying)::text, ('weighted_mean'::character varying)::text, ('province_only'::character varying)::text, ('none'::character varying)::text])))),
     CONSTRAINT datasets_keterbukaan_check CHECK (((keterbukaan)::text = ANY (ARRAY[('terbuka'::character varying)::text, ('terbatas'::character varying)::text, ('dikecualikan'::character varying)::text]))),
     CONSTRAINT datasets_lifecycle_status_check CHECK (((lifecycle_status)::text = ANY (ARRAY[('draft'::character varying)::text, ('verifikasi_walidata'::character varying)::text, ('published'::character varying)::text, ('archived'::character varying)::text])))
@@ -4576,5 +4577,5 @@ ALTER TABLE public.topics ENABLE ROW LEVEL SECURITY;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 0EBHMrnjhxuUL7Dl11ebWiGPlHYpSliq1yx50jlfB9vwDiA0JjtkcfJYVR3TDfZ
+\unrestrict MifAdaUcEK128DslqU5c2rYHtkNJYuRILfKle0GnUlFJ1oz8tet2EY1HA6qYc7J
 

@@ -88,6 +88,14 @@ class DatasetApiController extends Controller
         }
         $safeFilename = $dataset['slug'].'_tidy_data';
 
+        if ($format === 'xlsx-matrix') {
+            $content = ExportService::generateMatrixXLSXBuffer($dataset, $records, DatasetService::getRegions());
+
+            return response($content, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="'.$dataset['slug'].'_tabel_statistik.xlsx"',
+            ]);
+        }
         if ($format === 'xlsx') {
             $content = ExportService::generateXLSXBuffer($dataset, $records);
 

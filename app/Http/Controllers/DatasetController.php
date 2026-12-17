@@ -38,6 +38,7 @@ class DatasetController extends Controller
 
         return view($view, [
             'dataset' => $dataset,
+            'presentation' => $dataset['presentation'] ?? \App\Support\TablePresentation::resolve($dataset),
             'regions' => $regions,
             'kabKotaRegions' => $kabKotaRegions,
             'regionNames' => $regionNames,

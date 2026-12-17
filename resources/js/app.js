@@ -478,9 +478,27 @@ Alpine.data('datasetDetail', () => ({
     svgPaths: [],
     provinceCode: '6100',
     provinceName: 'Provinsi Kalimantan Barat',
+    presentation: {
+        layout: 'region_by_year',
+        default_tab: 'table',
+        province_position: 'bottom',
+        row_sort: 'bps_code',
+        decimals: 2,
+        footnote: '',
+        show_chart: true,
+        show_map: true,
+        show_ranking: true,
+        show_compare: true,
+        show_narrative: true,
+    },
     narratives: { executive: null, public: null, journalist: null },
 
-    activeTab: 'chart',
+    activeTab: 'table',
+    tableSubView: 'matrix',
+    matrixLayout: 'region_by_year',
+    matrixYear: null,
+    matrixSort: 'bps_code',
+    matrixSearch: '',
     chartSubView: 'trend',
     isPresenterMode: false,
     isDownloadOpen: false,
@@ -524,12 +542,17 @@ Alpine.data('datasetDetail', () => ({
         this.svgPaths = cfg.svgPaths || [];
         this.provinceCode = cfg.provinceCode || '6100';
         this.provinceName = cfg.provinceName || 'Provinsi Kalimantan Barat';
+        if (cfg.presentation) this.presentation = { ...this.presentation, ...cfg.presentation };
+        this.activeTab = this.presentation.default_tab || 'table';
+        this.matrixLayout = this.presentation.layout || 'region_by_year';
+        this.matrixSort = this.presentation.row_sort || 'bps_code';
         this.narratives = cfg.narratives || this.narratives;
         this.selectedCategoryCode = (this.dataset.categories && this.dataset.categories[0]) ? this.dataset.categories[0].code : '';
         this.rankingCategory = this.selectedCategoryCode;
         this.compositionRegion = this.provinceCode;
         this.mapYear = this.latestKabYear;
         this.rankingYear = this.latestYear;
+        this.matrixYear = this.latestYear;
 
         const rerender = () => this.$nextTick(() => this.renderActiveChart());
         this.$watch('activeTab', rerender);
@@ -959,6 +982,107 @@ Alpine.data('datasetDetail', () => ({
         window.open(`/api/v1/datasets/${this.dataset.slug}/export?format=geojson${year}`, '_blank');
     },
     exportTableXLSX() { window.open(`/api/v1/datasets/${this.dataset.slug}/export?format=xlsx`, '_blank'); },
+    exportMatrixXLSX() { window.open(`/api/v1/datasets/${this.dataset.slug}/export?format=xlsx-matrix`, '_blank'); },
+
+    /* ---------------- BPS Matrix Table ---------------- */
+    get matrixModel() {
+        const decimals = Number.isInteger(this.presentation.decimals) ? this.presentation.decimals : 2;
+        const provPos = this.presentation.province_position || 'bottom';
+        const regionMap = new Map(this.regions.map((r) => [r.code, r.name]));
+        regionMap.set(this.provinceCode, this.provinceName);
+        const q = this.matrixSearch.trim().toLowerCase();
+        const layout = this.matrixLayout;
+        const years = this.availableYears;
+
+        const formatCell = (rec) => {
+            if (!rec) return { value: null, display: '-', provisional: false };
+            const num = Number(rec.value);
+            return {
+                value: num,
+                display: window.fmtNumber(num, decimals),
+                provisional: Boolean(rec.status && rec.status !== 'final'),
+            };
+        };
+
+        if (layout === 'category_by_year' && this.hasCategories) {
+            const cols = years.map((y) => ({ key: String(y), label: String(y) }));
+            const lookup = new Map();
+            this.records.filter((r) => r.region_code === this.provinceCode || this.regions.length === 0).forEach((r) => {
+                const ck = r.category_code || '';
+                if (!lookup.has(ck)) lookup.set(ck, new Map());
+                lookup.get(ck).set(String(r.year), r);
+            });
+            let rows = this.categories.map((cat) => {
+                const cells = {};
+                let latestVal = null;
+                cols.forEach((c) => {
+                    const rec = lookup.get(cat.code)?.get(c.key) || null;
+                    cells[c.key] = formatCell(rec);
+                    if (rec) latestVal = Number(rec.value);
+                });
+                return { key: cat.code, code: cat.code, label: cat.name, isProvince: false, latestVal, cells };
+            });
+            if (q) rows = rows.filter((r) => `${r.code} ${r.label}`.toLowerCase().includes(q));
+            if (this.matrixSort === 'name_asc') rows.sort((a, b) => a.label.localeCompare(b.label, 'id'));
+            else if (this.matrixSort === 'latest_desc') rows.sort((a, b) => (b.latestVal ?? -Infinity) - (a.latestVal ?? -Infinity));
+            else if (this.matrixSort === 'latest_asc') rows.sort((a, b) => (a.latestVal ?? Infinity) - (b.latestVal ?? Infinity));
+            return { rowHeader: 'Kategori / Rincian', columns: cols, rows };
+        }
+
+        if (layout === 'region_by_category' && this.hasCategories) {
+            const yr = Number(this.matrixYear ?? this.latestYear);
+            const cols = this.categories.map((c) => ({ key: c.code, label: `${c.name}` }));
+            const lookup = new Map();
+            this.records.filter((r) => Number(r.year) === yr).forEach((r) => {
+                if (!lookup.has(r.region_code)) lookup.set(r.region_code, new Map());
+                lookup.get(r.region_code).set(r.category_code || '', r);
+            });
+            return this.buildRegionMatrixRows(lookup, cols, regionMap, formatCell, provPos, q);
+        }
+
+        // Default: region_by_year
+        const cols = years.map((y) => ({ key: String(y), label: String(y) }));
+        const lookup = new Map();
+        this.currentCategoryRecords.forEach((r) => {
+            if (!lookup.has(r.region_code)) lookup.set(r.region_code, new Map());
+            lookup.get(r.region_code).set(String(r.year), r);
+        });
+        return this.buildRegionMatrixRows(lookup, cols, regionMap, formatCell, provPos, q);
+    },
+    buildRegionMatrixRows(lookup, cols, regionMap, formatCell, provPos, q) {
+        const codes = Array.from(lookup.keys());
+        const makeRow = (code) => {
+            const cells = {};
+            let latestVal = null;
+            cols.forEach((c) => {
+                const rec = lookup.get(code)?.get(c.key) || null;
+                cells[c.key] = formatCell(rec);
+                if (rec) latestVal = Number(rec.value);
+            });
+            return {
+                key: code,
+                code,
+                label: regionMap.get(code) || `Wilayah ${code}`,
+                isProvince: code === this.provinceCode,
+                latestVal,
+                cells,
+            };
+        };
+        let provRow = codes.includes(this.provinceCode) ? makeRow(this.provinceCode) : null;
+        let kabRows = codes.filter((c) => c !== this.provinceCode).map(makeRow);
+
+        if (this.matrixSort === 'name_asc') kabRows.sort((a, b) => a.label.localeCompare(b.label, 'id'));
+        else if (this.matrixSort === 'latest_desc') kabRows.sort((a, b) => (b.latestVal ?? -Infinity) - (a.latestVal ?? -Infinity));
+        else if (this.matrixSort === 'latest_asc') kabRows.sort((a, b) => (a.latestVal ?? Infinity) - (b.latestVal ?? Infinity));
+        else kabRows.sort((a, b) => a.code.localeCompare(b.code));
+
+        let rows = [...kabRows];
+        if (provRow && provPos !== 'hidden') {
+            rows = provPos === 'top' ? [provRow, ...rows] : [...rows, provRow];
+        }
+        if (q) rows = rows.filter((r) => `${r.code} ${r.label}`.toLowerCase().includes(q));
+        return { rowHeader: 'Kabupaten / Kota', columns: cols, rows };
+    },
 
     /* ---------------- Infographic ---------------- */
     get infographicTop3() {
@@ -1286,16 +1410,169 @@ Alpine.data('adminDatasets', () => ({
     datasets: [],
     topics: [],
     organizations: [],
+    officer: null,
     searchQuery: '',
     selectedTopic: 'all',
     selectedOrg: 'all',
     savingId: null,
     notice: null,
+    editorOpen: false,
+    editorMode: 'create',
+    editorSaving: false,
+    editingId: null,
+    form: {
+        title: '',
+        slug: '',
+        description: '',
+        unit: '',
+        organization_id: '',
+        topic_id: '',
+        frequency: 'tahunan',
+        polarity: 'positive',
+        categoriesText: '',
+        presentation: {
+            layout: 'region_by_year',
+            default_tab: 'table',
+            province_position: 'bottom',
+            row_sort: 'bps_code',
+            decimals: 2,
+            footnote: '',
+            show_chart: true,
+            show_map: true,
+            show_ranking: true,
+            show_compare: true,
+            show_narrative: true,
+        },
+    },
     init() {
         const cfg = window.__ADMIN_DATASETS__ || {};
         this.datasets = cfg.datasets || [];
         this.topics = cfg.topics || [];
         this.organizations = cfg.organizations || [];
+        this.officer = cfg.officer || null;
+        if (this.officer?.role === 'admin_opd' && this.officer.organization_slug) {
+            const own = String(this.officer.organization_slug).toLowerCase();
+            const match = this.organizations.find((o) => {
+                const s = String(o.slug || '').toLowerCase();
+                return s === own || s.includes(own) || own.includes(s);
+            });
+            if (match) this.selectedOrg = match.slug;
+        }
+    },
+    defaultPresentation() {
+        return {
+            layout: 'region_by_year',
+            default_tab: 'table',
+            province_position: 'bottom',
+            row_sort: 'bps_code',
+            decimals: 2,
+            footnote: '',
+            show_chart: true,
+            show_map: true,
+            show_ranking: true,
+            show_compare: true,
+            show_narrative: true,
+        };
+    },
+    openCreateModal() {
+        this.editorMode = 'create';
+        this.editingId = null;
+        this.form = {
+            title: '',
+            slug: '',
+            description: '',
+            unit: '',
+            organization_id: this.organizations[0]?.id || '',
+            topic_id: this.topics[0]?.id || '',
+            frequency: 'tahunan',
+            polarity: 'positive',
+            categoriesText: '',
+            presentation: this.defaultPresentation(),
+        };
+        this.editorOpen = true;
+    },
+    openEditModal(d) {
+        this.editorMode = 'edit';
+        this.editingId = d.id;
+        this.form = {
+            title: d.title || '',
+            slug: d.slug || '',
+            description: d.description || '',
+            unit: d.unit || '',
+            organization_id: d.organization?.id || '',
+            topic_id: d.topic?.id || '',
+            frequency: d.frequency || 'tahunan',
+            polarity: d.polarity || 'positive',
+            categoriesText: '',
+            presentation: { ...this.defaultPresentation(), ...(d.presentation || {}) },
+        };
+        this.editorOpen = true;
+    },
+    suggestSlug() {
+        if (this.editorMode === 'create' && !this.form.slug) {
+            this.form.slug = this.form.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        }
+    },
+    async saveEditor() {
+        this.editorSaving = true;
+        try {
+            const categories = (this.form.categoriesText || '')
+                .split(',')
+                .map((part) => part.trim())
+                .filter(Boolean)
+                .map((part) => {
+                    const [code, ...rest] = part.split(':');
+                    const cleanCode = (code || '').trim().toUpperCase();
+                    const cleanName = (rest.join(':') || cleanCode).trim();
+                    return { code: cleanCode, name: cleanName };
+                })
+                .filter((c) => c.code);
+
+            const payload = {
+                title: this.form.title,
+                slug: this.form.slug,
+                description: this.form.description,
+                unit: this.form.unit,
+                organization_id: this.form.organization_id,
+                topic_id: this.form.topic_id,
+                frequency: this.form.frequency,
+                polarity: this.form.polarity,
+                categories,
+                presentation_config: this.form.presentation,
+            };
+
+            const url = this.editorMode === 'create' ? '/api/v1/admin/datasets' : `/api/v1/admin/datasets/${this.editingId}`;
+            const method = this.editorMode === 'create' ? 'POST' : 'PUT';
+            const res = await fetch(url, {
+                method,
+                headers: window.csrfHeaders(),
+                body: JSON.stringify(payload),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok || json.status !== 'success') {
+                this.notice = { ok: false, text: json.message || `Gagal menyimpan (${res.status}).` };
+                return;
+            }
+            this.editorOpen = false;
+            this.notice = { ok: true, text: json.message || 'Berhasil disimpan.' };
+            if (this.editorMode === 'edit') {
+                const target = this.datasets.find((x) => x.id === this.editingId);
+                if (target) {
+                    target.title = this.form.title;
+                    target.description = this.form.description;
+                    target.unit = this.form.unit;
+                    target.frequency = this.form.frequency;
+                    target.polarity = this.form.polarity;
+                    target.presentation = { ...this.form.presentation };
+                }
+            } else {
+                setTimeout(() => window.location.reload(), 600);
+            }
+        } catch (e) {
+            this.notice = { ok: false, text: 'Gangguan koneksi saat menyimpan pengaturan tabel.' };
+        } finally {
+            this.editorSaving = false;
+        }
     },
     get filtered() {
         const q = this.searchQuery.trim().toLowerCase();
@@ -1395,8 +1672,17 @@ Alpine.data('adminIngestion', () => ({
     datasets: [],
     regions: [],
     officer: null,
+    datasetSearch: '',
+    onlyOwnOrg: false,
     selectedDatasetId: '',
+    inputMode: 'grid',
+    gridYear: new Date().getFullYear(),
+    gridCategory: '',
+    gridStatus: 'provisional',
+    gridRows: [],
+    gridLoading: false,
     fileName: null,
+    isParsing: false,
     parsedRows: [],
     isSubmitting: false,
     submitResult: null,
@@ -1406,11 +1692,139 @@ Alpine.data('adminIngestion', () => ({
         this.datasets = cfg.datasets || [];
         this.regions = cfg.regions || [];
         this.officer = cfg.officer || null;
+        this.onlyOwnOrg = this.officer?.role === 'admin_opd';
         const preselect = cfg.preselect || '';
-        this.selectedDatasetId = (preselect && this.datasets.find((d) => d.slug === preselect || d.id === preselect)) ? preselect : (this.datasets[0]?.id || '');
+        const foundPre = preselect ? this.datasets.find((d) => d.slug === preselect || d.id === preselect) : null;
+        if (foundPre) {
+            this.onlyOwnOrg = false;
+            this.selectedDatasetId = foundPre.id;
+        } else {
+            this.selectedDatasetId = this.filteredDatasets[0]?.id || this.datasets[0]?.id || '';
+        }
+        this.syncGridDefaults();
+        this.loadGridRecords();
+
+        this.$watch('selectedDatasetId', () => {
+            this.submitResult = null;
+            this.parsedRows = [];
+            this.fileName = null;
+            this.syncGridDefaults();
+            this.loadGridRecords();
+        });
+        this.$watch('onlyOwnOrg', () => {
+            const list = this.filteredDatasets;
+            if (list.length > 0 && !list.some((d) => d.id === this.selectedDatasetId)) {
+                this.selectedDatasetId = list[0].id;
+            }
+        });
+    },
+    get filteredDatasets() {
+        const q = this.datasetSearch.trim().toLowerCase();
+        const own = String(this.officer?.organization_slug || '').toLowerCase();
+        return this.datasets.filter((d) => {
+            if (this.onlyOwnOrg && own) {
+                const s = String(d.organization?.slug || '').toLowerCase();
+                if (!(s === own || s.includes(own) || own.includes(s))) return false;
+            }
+            if (q) {
+                const hay = `${d.title} ${d.slug} ${d.organization?.name || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
     },
     get selectedDataset() {
-        return this.datasets.find((d) => d.id === this.selectedDatasetId || d.slug === this.selectedDatasetId) || this.datasets[0] || null;
+        return this.datasets.find((d) => d.id === this.selectedDatasetId || d.slug === this.selectedDatasetId) || this.filteredDatasets[0] || this.datasets[0] || null;
+    },
+    syncGridDefaults() {
+        const cats = this.selectedDataset?.categories || [];
+        this.gridCategory = cats.length > 0 ? cats[0].code : '';
+        this.gridRows = this.regions.map((r) => ({ code: r.code, name: r.name, value: '' }));
+    },
+    async loadGridRecords() {
+        const ds = this.selectedDataset;
+        if (!ds) return;
+        this.gridLoading = true;
+        try {
+            const params = new URLSearchParams({ year: String(this.gridYear) });
+            if (this.gridCategory) params.set('category_code', this.gridCategory);
+            const res = await fetch(`/api/v1/admin/datasets/${ds.id}/records?${params.toString()}`, { headers: { Accept: 'application/json' } });
+            const json = await res.json().catch(() => null);
+            const byRegion = new Map();
+            if (res.ok && Array.isArray(json?.data)) {
+                json.data.forEach((r) => byRegion.set(String(r.region_code), r));
+            }
+            this.gridRows = this.regions.map((r) => {
+                const existing = byRegion.get(String(r.code));
+                return { code: r.code, name: r.name, value: existing !== undefined ? String(existing.value) : '' };
+            });
+        } catch (e) { /* biarkan kosong */ } finally {
+            this.gridLoading = false;
+        }
+    },
+    normalizeNum(raw) {
+        const s = String(raw ?? '').trim();
+        if (s === '') return null;
+        let normalized = s;
+        if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) normalized = s.replace(/\./g, '').replace(',', '.');
+        else if (/^-?\d+,\d+$/.test(s)) normalized = s.replace(',', '.');
+        const num = Number(normalized);
+        return Number.isFinite(num) ? num : null;
+    },
+    get gridFilledCount() {
+        return this.gridRows.filter((r) => this.normalizeNum(r.value) !== null).length;
+    },
+    async commitGrid() {
+        const ds = this.selectedDataset;
+        if (!ds) return;
+        const records = [];
+        for (const r of this.gridRows) {
+            if (String(r.value ?? '').trim() === '') continue;
+            const num = this.normalizeNum(r.value);
+            if (num === null) {
+                this.submitResult = { success: false, message: `Nilai pada wilayah ${r.name} (${r.code}) bukan angka yang valid.` };
+                return;
+            }
+            records.push({
+                region_code: r.code,
+                year: Number(this.gridYear),
+                category_code: this.gridCategory || null,
+                value: num,
+                status: this.gridStatus,
+            });
+        }
+        if (records.length === 0) return;
+        this.isSubmitting = true;
+        this.submitResult = null;
+        try {
+            const res = await fetch('/api/v1/ingestion', {
+                method: 'POST',
+                headers: window.csrfHeaders(),
+                body: JSON.stringify({
+                    dataset_id: ds.id,
+                    filename: `grid_input_${ds.slug}_${this.gridYear}.xlsx`,
+                    records,
+                }),
+            });
+            const json = await res.json().catch(() => null);
+            if (!res.ok || json?.status !== 'success' || json?.persisted !== true) {
+                const firstError = json?.summary?.errors?.[0];
+                this.submitResult = { success: false, message: [json?.message, firstError].filter(Boolean).join(' ') || `Gagal menyimpan data grid (HTTP ${res.status}).` };
+                return;
+            }
+            const inserted = json.summary?.inserted_rows ?? 0;
+            const updated = json.summary?.updated_rows ?? 0;
+            this.submitResult = { success: true, message: `Berhasil! ${inserted} baris baru dan ${updated} baris diperbarui untuk tahun ${this.gridYear} oleh ${this.officer?.name || 'pengelola'}.` };
+        } catch (e) {
+            this.submitResult = { success: false, message: 'Gangguan koneksi saat menyimpan data grid.' };
+        } finally {
+            this.isSubmitting = false;
+        }
+    },
+    downloadExcelTemplate() {
+        const ds = this.selectedDataset;
+        if (!ds) return;
+        window.open(`/api/v1/admin/datasets/${ds.id}/template?year=${this.gridYear}`, '_blank');
     },
     get isAllowed() {
         if (!this.officer || !this.selectedDataset) return false;
@@ -1541,18 +1955,35 @@ Alpine.data('adminIngestion', () => ({
         });
         return { ok: true, rows };
     },
-    onFileUpload(event) {
+    async onFileUpload(event) {
         const file = event.target.files?.[0];
-        if (!file) return;
+        const ds = this.selectedDataset;
+        if (!file || !ds) return;
         this.fileName = file.name;
         this.submitResult = null;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            const result = this.buildRowsFromCsv(String(ev.target?.result || ''));
-            if (!result.ok) { this.parsedRows = []; this.submitResult = { success: false, message: result.message }; return; }
-            this.parsedRows = result.rows;
-        };
-        reader.readAsText(file);
+        this.parsedRows = [];
+        this.isParsing = true;
+        try {
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('dataset_id', ds.id);
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch('/api/v1/admin/ingestion/parse-file', {
+                method: 'POST',
+                headers: { Accept: 'application/json', ...(token ? { 'X-CSRF-TOKEN': token } : {}) },
+                body: fd,
+            });
+            const json = await res.json().catch(() => null);
+            if (!res.ok || json?.status !== 'success') {
+                this.submitResult = { success: false, message: json?.message || `Gagal membaca berkas (HTTP ${res.status}).` };
+                return;
+            }
+            this.parsedRows = json.rows || [];
+        } catch (e) {
+            this.submitResult = { success: false, message: 'Gangguan koneksi saat membaca berkas Excel/CSV.' };
+        } finally {
+            this.isParsing = false;
+        }
     },
     async commit() {
         const ds = this.selectedDataset;
