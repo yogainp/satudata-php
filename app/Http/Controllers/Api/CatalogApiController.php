@@ -49,17 +49,16 @@ class CatalogApiController extends Controller
             foreach (array_slice($matched, 0, $limit) as $entry) {
                 $results[] = self::toMatchResult($entry['dataset'], round($entry['rank'] / $maxRank, 2), [$q !== '' ? 'fts' : 'all']);
             }
-            if ($q !== '' && count($results) === 0) {
-                throw new \RuntimeException('FTS tidak menemukan hasil pada katalog — gunakan fallback.');
+            if ($q === '' || count($results) > 0) {
+                return response()->json([
+                    'status' => 'success',
+                    'query' => $q,
+                    'total' => count($results),
+                    'results' => $results,
+                    'engine' => 'fts',
+                ], 200, $headers);
             }
-
-            return response()->json([
-                'status' => 'success',
-                'query' => $q,
-                'total' => count($results),
-                'results' => $results,
-                'engine' => 'fts',
-            ], 200, $headers);
+            // Tidak ada hasil FTS pada katalog → coba fallback in-memory di bawah.
         } catch (\Throwable $e) {
             report($e);
         }
