@@ -41,8 +41,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/topics', [CatalogApiController::class, 'topics']);
         Route::get('/import-logs', [AdminApiController::class, 'importLogs']);
         Route::post('/ingestion', [AdminApiController::class, 'ingestion']);
+        Route::get('/narrative/versions', [AdminApiController::class, 'narrativeVersionsIndex']);
+        Route::post('/narrative/versions', [AdminApiController::class, 'narrativeVersionsStore']);
+        Route::post('/narrative/versions/{id}', [AdminApiController::class, 'narrativeVersionsTransition']);
     });
 });
+
+// Penerima laporan CSP report-only (Phase 45)
+Route::post('/csp-report', [AdminApiController::class, 'cspReport']);
 
 // Facade CKAN v3
 Route::prefix('3/action')->group(function () {

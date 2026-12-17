@@ -6,15 +6,61 @@ class AuthService
 {
     public const SESSION_KEY = 'officer';
 
+    public const SESSION_VERSION_KEY = 'officer_session_version';
+
+    public const LAST_ACTIVITY_KEY = 'officer_last_activity';
+
     public static function current(): ?array
     {
         $officer = session(self::SESSION_KEY);
+        if (! is_array($officer) || empty($officer['id'])) {
+            return null;
+        }
 
-        return is_array($officer) ? $officer : null;
+        $now = now()->timestamp;
+        $lastActivity = session(self::LAST_ACTIVITY_KEY);
+        if (is_numeric($lastActivity) && ($now - (int) $lastActivity) > AuthSecurityService::IDLE_TIMEOUT_SECONDS) {
+            self::clearLocalSession();
+
+            return null;
+        }
+
+        $sessionVersion = (int) session(self::SESSION_VERSION_KEY, 1);
+        if (AuthSecurityService::isSessionRevoked((string) $officer['id'], $sessionVersion)) {
+            self::clearLocalSession();
+
+            return null;
+        }
+
+        session([self::LAST_ACTIVITY_KEY => $now]);
+
+        return $officer;
     }
 
-    public static function login(string $identifier, string $password): ?array
+    /**
+     * Login dengan rate limit, lockout eksponensial, audit log, & session version.
+     *
+     * @return array{status: 'ok'|'locked'|'invalid', officer: ?array, retryAfterSeconds: int}
+     */
+    public static function loginWithSecurity(string $identifier, string $password, string $ip = 'unknown'): array
     {
+        $ipHash = AuthSecurityService::hashAuthValue($ip);
+        $identifierHash = AuthSecurityService::hashAuthValue($identifier);
+        $bucketKey = AuthSecurityService::makeRateLimitKey($ip, $identifier);
+
+        $limit = AuthSecurityService::checkRateLimit($bucketKey);
+        if (! $limit['allowed']) {
+            AuthSecurityService::logAuthEvent('LOGIN_BLOCKED', null, $identifierHash, $ipHash, false, [
+                'retryAfterSeconds' => $limit['retryAfterSeconds'],
+            ]);
+
+            return [
+                'status' => 'locked',
+                'officer' => null,
+                'retryAfterSeconds' => $limit['retryAfterSeconds'],
+            ];
+        }
+
         $cleanId = mb_strtolower(trim($identifier));
         $cleanNip = preg_replace('/[\s.\-]/', '', $identifier);
 
@@ -32,22 +78,48 @@ class AuthService
                 break;
             }
         }
-        if (! $found || empty($found->password_hash)) {
-            return null;
-        }
-        if (! \Illuminate\Support\Facades\Hash::check($password, $found->password_hash)) {
-            return null;
+        if (! $found || empty($found->password_hash) || ! \Illuminate\Support\Facades\Hash::check($password, $found->password_hash)) {
+            $next = AuthSecurityService::recordFailedAttempt($bucketKey);
+            AuthSecurityService::logAuthEvent('LOGIN_FAILED', null, $identifierHash, $ipHash, false, [
+                'failedCount' => $next['failedCount'],
+            ]);
+
+            return [
+                'status' => 'invalid',
+                'officer' => null,
+                'retryAfterSeconds' => 0,
+            ];
         }
 
+        AuthSecurityService::clearRateLimit($bucketKey);
+
         $officer = self::profileArray($found);
-        session([self::SESSION_KEY => $officer]);
+        $sessionVersion = AuthSecurityService::getSessionVersion($officer['id']);
+        session([
+            self::SESSION_KEY => $officer,
+            self::SESSION_VERSION_KEY => $sessionVersion,
+            self::LAST_ACTIVITY_KEY => now()->timestamp,
+        ]);
         session()->regenerate();
 
         \Illuminate\Support\Facades\DB::table('officer_profiles')
             ->where('id', $found->id)
             ->update(['last_login_at' => now()]);
 
-        return $officer;
+        AuthSecurityService::logAuthEvent('LOGIN_SUCCESS', $officer['id'], $identifierHash, $ipHash, true);
+
+        return [
+            'status' => 'ok',
+            'officer' => $officer,
+            'retryAfterSeconds' => 0,
+        ];
+    }
+
+    public static function login(string $identifier, string $password, string $ip = 'unknown'): ?array
+    {
+        $result = self::loginWithSecurity($identifier, $password, $ip);
+
+        return $result['status'] === 'ok' ? $result['officer'] : null;
     }
 
     public static function profileArray(object $row): array
@@ -67,11 +139,22 @@ class AuthService
         ];
     }
 
-    public static function logout(): void
+    private static function clearLocalSession(): void
     {
-        session()->forget(self::SESSION_KEY);
+        session()->forget([self::SESSION_KEY, self::SESSION_VERSION_KEY, self::LAST_ACTIVITY_KEY]);
         session()->invalidate();
         session()->regenerateToken();
+    }
+
+    public static function logout(?string $ip = null): void
+    {
+        $officer = session(self::SESSION_KEY);
+        if (is_array($officer) && ! empty($officer['id'])) {
+            $ipHash = $ip ? AuthSecurityService::hashAuthValue($ip) : null;
+            AuthSecurityService::logAuthEvent('LOGOUT', (string) $officer['id'], null, $ipHash, true);
+            AuthSecurityService::revokeSessions((string) $officer['id'], 'logout');
+        }
+        self::clearLocalSession();
     }
 
     public static function canIngest(array $officer, string $datasetOrgSlug): bool

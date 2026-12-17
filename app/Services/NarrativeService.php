@@ -230,7 +230,7 @@ class NarrativeService
     /** Port AiProviderFactory: rule-based default, Gemini hanya untuk admin + API key. */
     public static function generateNarrative(array $ctx, string $tone = 'executive', bool $allowLlm = false): array
     {
-        $geminiKey = env('GEMINI_API_KEY');
+        $geminiKey = config('services.gemini.api_key');
         if (! $ctx['dataAvailable'] || ! $geminiKey || ! $allowLlm) {
             return self::generateRuleBasedNarrative($ctx, $tone);
         }

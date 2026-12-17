@@ -69,6 +69,16 @@ window.escapeHtml = function (value) {
         .replace(/'/g, '&#39;');
 };
 
+window.csrfHeaders = function (extra = {}) {
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    return {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        ...(token ? { 'X-CSRF-TOKEN': token } : {}),
+        ...extra,
+    };
+};
+
 /* ------------------------------------------------------------------ */
 /* Alpine: Navbar                                                      */
 /* ------------------------------------------------------------------ */
@@ -467,6 +477,7 @@ Alpine.data('datasetDetail', () => ({
     regions: [],
     svgPaths: [],
     provinceCode: '6100',
+    provinceName: 'Provinsi Kalimantan Barat',
     narratives: { executive: null, public: null, journalist: null },
 
     activeTab: 'chart',
@@ -512,6 +523,7 @@ Alpine.data('datasetDetail', () => ({
         this.regions = cfg.regions || [];
         this.svgPaths = cfg.svgPaths || [];
         this.provinceCode = cfg.provinceCode || '6100';
+        this.provinceName = cfg.provinceName || 'Provinsi Kalimantan Barat';
         this.narratives = cfg.narratives || this.narratives;
         this.selectedCategoryCode = (this.dataset.categories && this.dataset.categories[0]) ? this.dataset.categories[0].code : '';
         this.rankingCategory = this.selectedCategoryCode;
@@ -640,7 +652,7 @@ Alpine.data('datasetDetail', () => ({
         try {
             const res = await fetch('/api/v1/narrative/generate', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                headers: window.csrfHeaders(),
                 body: JSON.stringify({ slug: this.dataset.slug, tone, categoryCode: this.selectedCategoryCode }),
             });
             if (res.ok) {
@@ -702,7 +714,7 @@ Alpine.data('datasetDetail', () => ({
     renderMainTrendChart() {
         const el = document.getElementById('detailTrendChart');
         if (!el) return;
-        const name = `Provinsi Kalimantan Barat (${this.hasCategories ? this.selectedCategoryCode : 'Agregat'})`;
+        const name = `${this.provinceName} (${this.hasCategories ? this.selectedCategoryCode : 'Agregat'})`;
         window.renderChart(el, this.trendOption(this.availableYears, [{ name, data: this.provSeriesData, color: '#059669', type: 'line' }], this.dataset.unit));
     },
     renderCompareChart() {
@@ -850,7 +862,7 @@ Alpine.data('datasetDetail', () => ({
     /* ---------------- Table ---------------- */
     get tableData() {
         const regionMap = new Map(this.regions.map((r) => [r.code, r.name]));
-        regionMap.set(this.provinceCode, 'Provinsi Kalimantan Barat');
+        regionMap.set(this.provinceCode, this.provinceName);
         return this.records.map((r) => ({
             ...r,
             region_name: r.region_name || regionMap.get(r.region_code) || `Daerah ${r.region_code}`,
@@ -1304,7 +1316,7 @@ Alpine.data('adminDatasets', () => ({
         try {
             const res = await fetch('/api/v1/datasets/featured', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                headers: window.csrfHeaders(),
                 body: JSON.stringify({ id: d.id, slug: d.slug, is_featured: nextVal }),
             });
             const json = await res.json().catch(() => ({}));
@@ -1342,7 +1354,7 @@ Alpine.data('adminTopics', () => ({
         try {
             const res = await fetch('/api/v1/topics', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                headers: window.csrfHeaders(),
                 body: JSON.stringify({ name: this.name.trim(), slug: finalSlug, description: this.description.trim() }),
             });
             const json = await res.json().catch(() => ({}));
@@ -1551,7 +1563,7 @@ Alpine.data('adminIngestion', () => ({
             const valid = this.parsedRows.filter((r) => r.isValid);
             const res = await fetch('/api/v1/ingestion', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                headers: window.csrfHeaders(),
                 body: JSON.stringify({
                     dataset_id: ds.id,
                     filename: this.fileName || 'upload_data.csv',

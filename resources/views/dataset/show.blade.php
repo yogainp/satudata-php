@@ -695,6 +695,7 @@ window.__DATASET__ = {!! js_json([
     ],
     'regions' => array_map(fn ($r) => ['code' => $r['code'], 'name' => $r['name'], 'type' => $r['type']], $regions),
     'provinceCode' => $provinceCode,
+    'provinceName' => portal('provinceName'),
     'narratives' => array_map(fn ($n) => ['headline' => $n['headline'], 'narrative_body' => $n['narrative_body'], 'key_takeaways' => $n['key_takeaways'] ?? [], 'provider' => $n['provider'] ?? 'rule_engine'], $narratives),
 ]) !!};
 </script>

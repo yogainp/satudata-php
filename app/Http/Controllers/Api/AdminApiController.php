@@ -263,6 +263,92 @@ class AdminApiController extends Controller
         ]);
     }
 
+    public function narrativeVersionsIndex(Request $request)
+    {
+        $datasetId = trim((string) $request->query('datasetId', ''));
+        if ($datasetId === '') {
+            return response()->json(['status' => 'error', 'message' => "Parameter 'datasetId' wajib diisi"], 400);
+        }
+        try {
+            $versions = \App\Services\NarrativeVersionService::listVersions($datasetId);
+
+            return response()->json(['status' => 'success', 'data' => $versions]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['status' => 'error', 'message' => 'Gagal membaca versi narasi', 'details' => $e->getMessage()], 500);
+        }
+    }
+
+    public function narrativeVersionsStore(Request $request)
+    {
+        $officer = AuthService::current();
+        if (! $officer) {
+            return response()->json(['status' => 'error', 'message' => 'Akses membutuhkan sesi admin/OPD'], 401);
+        }
+
+        $body = $request->json()->all();
+        $datasetId = is_string($body['datasetId'] ?? null) ? trim($body['datasetId']) : '';
+        $headline = is_string($body['headline'] ?? null) ? trim($body['headline']) : '';
+        $narrativeBody = is_string($body['narrativeBody'] ?? null) ? $body['narrativeBody'] : '';
+        if ($datasetId === '' || $headline === '' || trim($narrativeBody) === '') {
+            return response()->json(['status' => 'error', 'message' => "Parameter 'datasetId', 'headline', dan 'narrativeBody' wajib diisi"], 400);
+        }
+
+        try {
+            $versi = \App\Services\NarrativeVersionService::createDraft(
+                $datasetId,
+                $headline,
+                $narrativeBody,
+                $officer,
+                is_string($body['regionCode'] ?? null) ? $body['regionCode'] : null,
+                is_string($body['source'] ?? null) ? $body['source'] : 'manual_editor'
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'data' => $versi,
+                'message' => "Draft narasi versi {$versi['versi']} dibuat — ajukan untuk ditinjau sebelum tayang",
+            ], 201);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => 'Gagal membuat draft narasi', 'details' => $e->getMessage()], 400);
+        }
+    }
+
+    public function narrativeVersionsTransition(Request $request, string $id)
+    {
+        $officer = AuthService::current();
+        if (! $officer) {
+            return response()->json(['status' => 'error', 'message' => 'Akses membutuhkan sesi admin/OPD'], 401);
+        }
+
+        $body = $request->json()->all();
+        $action = is_string($body['action'] ?? null) ? $body['action'] : '';
+        $catatan = is_string($body['catatan'] ?? null) ? $body['catatan'] : null;
+
+        try {
+            if ($action === 'submit') {
+                \App\Services\NarrativeVersionService::submitVersion($id, $officer);
+
+                return response()->json(['status' => 'success', 'message' => 'Versi narasi diajukan untuk ditinjau']);
+            }
+            if ($action === 'approve') {
+                \App\Services\NarrativeVersionService::approveVersion($id, $officer, $catatan);
+
+                return response()->json(['status' => 'success', 'message' => 'Versi disetujui — kini menjadi narasi aktif yang tayang']);
+            }
+            if ($action === 'reject') {
+                \App\Services\NarrativeVersionService::rejectVersion($id, $officer, $catatan ?? '');
+
+                return response()->json(['status' => 'success', 'message' => 'Versi ditolak dengan catatan — masuk log verifikasi']);
+            }
+
+            return response()->json(['status' => 'error', 'message' => "Parameter 'action' harus submit | approve | reject"], 400);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => 'Transisi narasi gagal', 'details' => $e->getMessage()], 400);
+        }
+    }
+
     public function pdfProxy(Request $request)
     {
         $targetUrl = $request->query('url');
@@ -320,6 +406,40 @@ class AdminApiController extends Controller
         }
     }
 
+    public function cspReport(Request $request)
+    {
+        $contentType = strtolower((string) $request->header('Content-Type', ''));
+        if (! str_contains($contentType, 'csp-report') && ! str_contains($contentType, 'reports+json')) {
+            return response()->json(['error' => 'unsupported content-type'], 415);
+        }
+
+        $maxBytes = 16 * 1024;
+        $raw = $request->getContent();
+        if (strlen($raw) > $maxBytes) {
+            return response()->json(['error' => 'payload too large'], 413);
+        }
+
+        $body = json_decode($raw, true);
+        if (! is_array($body)) {
+            return response()->json(['error' => 'invalid json'], 400);
+        }
+
+        $report = is_array($body['csp-report'] ?? null)
+            ? $body['csp-report']
+            : (array_is_list($body) && is_array($body[0] ?? null) ? $body[0] : $body);
+
+        $violation = (string) ($report['violated-directive'] ?? $report['effective-directive'] ?? 'unknown');
+        $blocked = mb_substr((string) ($report['blocked-uri'] ?? 'unknown'), 0, 300);
+        $source = mb_substr((string) ($report['source-file'] ?? 'unknown'), 0, 200);
+        $line = (string) ($report['line-number'] ?? '');
+
+        \Illuminate\Support\Facades\Log::warning(
+            "[csp-report] directive={$violation} blocked={$blocked} source={$source} line={$line}"
+        );
+
+        return response('', 204);
+    }
+
     public function login(Request $request)
     {
         $body = $request->json()->all();
@@ -328,10 +448,18 @@ class AdminApiController extends Controller
         if (trim($identifier) === '') {
             return response()->json(['status' => 'error', 'message' => 'NIP atau Email ASN resmi wajib diisi.'], 400);
         }
-        $officer = AuthService::login($identifier, $password);
-        if (! $officer) {
+        $result = AuthService::loginWithSecurity($identifier, $password, (string) ($request->ip() ?? 'unknown'));
+        if ($result['status'] === 'locked') {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$result['retryAfterSeconds']} detik.",
+                'retryAfterSeconds' => $result['retryAfterSeconds'],
+            ], 429, ['Retry-After' => (string) $result['retryAfterSeconds']]);
+        }
+        if ($result['status'] !== 'ok' || ! $result['officer']) {
             return response()->json(['status' => 'error', 'message' => 'Kredensial tidak ditemukan. Pastikan NIP/Email dan Kata Sandi sesuai.'], 401);
         }
+        $officer = $result['officer'];
         $callback = $body['callbackUrl'] ?? '/admin';
         if (! is_string($callback) || ! str_starts_with($callback, '/') || str_starts_with($callback, '//')) {
             $callback = '/admin';
@@ -345,9 +473,9 @@ class AdminApiController extends Controller
         ]);
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
-        AuthService::logout();
+        AuthService::logout($request->ip());
 
         return response()->json(['status' => 'success', 'message' => 'Sesi berakhir.']);
     }

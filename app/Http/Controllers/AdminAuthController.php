@@ -29,8 +29,11 @@ class AdminAuthController extends Controller
         if ($identifier === '') {
             return back()->withInput()->with('error', 'NIP atau Email ASN resmi wajib diisi.');
         }
-        $officer = AuthService::login($identifier, $password);
-        if (! $officer) {
+        $result = AuthService::loginWithSecurity($identifier, $password, (string) ($request->ip() ?? 'unknown'));
+        if ($result['status'] === 'locked') {
+            return back()->withInput()->with('error', "Terlalu banyak percobaan login. Coba lagi dalam {$result['retryAfterSeconds']} detik.");
+        }
+        if ($result['status'] !== 'ok') {
             return back()->withInput()->with('error', 'Kredensial tidak ditemukan. Pastikan NIP/Email dan Kata Sandi sesuai.');
         }
 
@@ -39,7 +42,7 @@ class AdminAuthController extends Controller
 
     public function logout(Request $request)
     {
-        AuthService::logout();
+        AuthService::logout($request->ip());
 
         return redirect('/admin/login');
     }

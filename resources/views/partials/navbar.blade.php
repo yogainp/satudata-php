@@ -35,8 +35,8 @@
                     <img src="/logo-kalbar.svg" alt="Lambang Provinsi Kalimantan Barat" width="40" height="44" class="h-10 sm:h-11 w-auto max-w-full object-contain group-hover:scale-105 transition">
                 </div>
                 <div class="min-w-0">
-                    <div class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight tracking-tight truncate">SATU DATA KALBAR</div>
-                    <div class="text-[9px] sm:text-[10px] text-emerald-700 font-semibold tracking-wide uppercase truncate">Pemerintah Provinsi Kalimantan Barat</div>
+                    <div class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight tracking-tight truncate">{{ strtoupper(portal('name')) }}</div>
+                    <div class="text-[9px] sm:text-[10px] text-emerald-700 font-semibold tracking-wide uppercase truncate">{{ portal('footerCopyright') }}</div>
                 </div>
             </a>
 
