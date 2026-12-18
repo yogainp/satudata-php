@@ -44,6 +44,21 @@ C:\Dev\pgsql\bin\postgres.exe -D C:\Dev\pgsql\data -p 5432
 
 ## Menjalankan Aplikasi
 
+Cara cepat (otomatis menyalakan PostgreSQL lokal, membersihkan cache, dan mendeteksi IP LAN):
+
+```powershell
+# Mode dev (Laravel + Vite HMR, bisa diakses dari LAN)
+powershell -ExecutionPolicy Bypass -File scripts/serve.ps1
+
+# Mode produksi (built assets dari public/build/, cocok dibagikan ke PC kantor)
+powershell -ExecutionPolicy Bypass -File scripts/serve-prod.ps1
+
+# Opsional: pakai port lain jika port 8000 sedang dipakai project lain
+powershell -ExecutionPolicy Bypass -File scripts/serve-prod.ps1 -Port 8001
+```
+
+Atau secara manual:
+
 ```powershell
 composer install
 npm install
