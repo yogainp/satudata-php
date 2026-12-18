@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AdminApiController;
 use App\Http\Controllers\Api\AdminDatasetApiController;
 use App\Http\Controllers\Api\CatalogApiController;
 use App\Http\Controllers\Api\CkanController;
+use App\Http\Controllers\Api\DataRequestApiController;
 use App\Http\Controllers\Api\DatasetApiController;
 use App\Http\Controllers\Api\ReleaseCalendarApiController;
 use Illuminate\Support\Facades\Route;
@@ -27,8 +28,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/release-calendar/export', [ReleaseCalendarApiController::class, 'export']);
     Route::get('/release-calendar/{id}', [ReleaseCalendarApiController::class, 'show']);
 
-    // Publik — narasi & proxy dokumen
+    // Publik — narasi, permintaan data & proxy dokumen
     Route::post('/narrative/generate', [AdminApiController::class, 'narrativeGenerate']);
+    Route::post('/data-requests', [DataRequestApiController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/pdf-proxy', [AdminApiController::class, 'pdfProxy']);
 
     // Auth pengelola
@@ -52,6 +54,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/admin/datasets/{id}/records', [AdminDatasetApiController::class, 'records']);
         Route::get('/admin/datasets/{id}/template', [AdminDatasetApiController::class, 'templateXlsx']);
         Route::post('/admin/ingestion/parse-file', [AdminDatasetApiController::class, 'parseFile']);
+        Route::get('/admin/data-requests', [DataRequestApiController::class, 'index']);
+        Route::patch('/admin/data-requests/{id}', [DataRequestApiController::class, 'update']);
     });
 });
 

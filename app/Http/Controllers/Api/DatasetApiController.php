@@ -113,6 +113,30 @@ class DatasetApiController extends Controller
             ]);
         }
 
+        if ($format === 'json') {
+            $payload = [
+                'dataset' => [
+                    'slug' => $dataset['slug'],
+                    'title' => $dataset['title'],
+                    'description' => $dataset['description'],
+                    'unit' => $dataset['unit'],
+                    'frequency' => $dataset['frequency'],
+                    'polarity' => $dataset['polarity'],
+                    'organization' => $dataset['organization']['name'] ?? '-',
+                    'topic' => $dataset['topic']['name'] ?? '-',
+                    'metadata_sdi' => $dataset['metadataSDI'] ?? null,
+                ],
+                'exported_at' => now()->toIso8601String(),
+                'total_records' => count($records),
+                'records' => array_values($records),
+            ];
+
+            return response(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
+                'Content-Type' => 'application/json; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="'.$safeFilename.'.json"',
+            ]);
+        }
+
         $csv = ExportService::generateCSVContent($dataset, $records);
 
         return response($csv, 200, [

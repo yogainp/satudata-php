@@ -178,9 +178,6 @@
                                         <i data-lucide="layers" class="w-3 h-3 text-indigo-600"></i><span>Disagregasi</span>
                                     </span>
                                 </template>
-                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
-                                    <i data-lucide="code" class="w-3 h-3 text-blue-600"></i><span>Akses API Publik</span>
-                                </span>
                             </div>
 
                             <a :href="'/dataset/' + d.slug">

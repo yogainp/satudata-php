@@ -157,7 +157,7 @@
                         <span>Analisis &amp; Visualisasi Lintas-Indikator</span>
                         <span class="hidden sm:inline px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">Analytics Hub</span>
                     </div>
-                    <p class="text-slate-600 text-xs mt-0.5 max-w-2xl">Tren, disparitas antar kab/kota, dan konsentrasi produksi — seluruh angka dari <span class="font-mono text-[11px]">data_records</span> dengan badge kualitas tier A/B dan tahun data.</p>
+                    <p class="text-slate-600 text-xs mt-0.5 max-w-2xl">Tren, disparitas antar kab/kota, dan konsentrasi produksi — seluruh angka bersumber dari data resmi terverifikasi dengan standar kualitas tier A/B dan keterangan tahun data.</p>
                 </div>
             </div>
             <a href="/analisis" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs transition shadow-xs whitespace-nowrap flex items-center gap-1.5 self-start md:self-auto shrink-0">

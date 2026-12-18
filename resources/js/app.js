@@ -35,6 +35,11 @@ window.renderChart = function (el, option) {
     return chart;
 };
 
+window.getChartInstance = function (el) {
+    if (!el) return null;
+    return chartRegistry.get(el) || null;
+};
+
 window.disposeChart = function (el) {
     if (!el) return;
     const chart = chartRegistry.get(el);
@@ -462,6 +467,53 @@ Alpine.data('releaseCalendar', () => ({
     detailDefinition() { return this.detailItem?.definition ?? this.detailItem?.definitionSnippet ?? ''; },
     detailConcept() { return this.detailItem?.concept ?? ''; },
     detailRefs() { return this.detailItem?.sourceRefs || {}; },
+    requestOpen: false,
+    requestSubmitting: false,
+    requestSuccess: false,
+    requestTicket: '',
+    requestError: '',
+    requestForm: { type: 'request', release_item_id: '', subject: '', requester_name: '', requester_email: '', organization: '', description: '' },
+    openRequestModal(item = null) {
+        this.requestSuccess = false;
+        this.requestError = '';
+        this.requestTicket = '';
+        if (item) {
+            this.requestForm = {
+                type: 'release_notify',
+                release_item_id: String(item.id || ''),
+                subject: `Permintaan Rilis: ${item.title}`,
+                requester_name: '',
+                requester_email: '',
+                organization: '',
+                description: `Mohon informasi/notifikasi terkait publikasi indikator "${item.title}" dari ${item.producer || 'OPD terkait'} (jadwal: ${item.scheduleRaw || 'belum dijadwalkan'}).`,
+            };
+        } else {
+            this.requestForm = { type: 'request', release_item_id: '', subject: '', requester_name: '', requester_email: '', organization: '', description: '' };
+        }
+        this.requestOpen = true;
+    },
+    async submitDataRequest() {
+        this.requestSubmitting = true;
+        this.requestError = '';
+        try {
+            const res = await fetch('/api/v1/data-requests', {
+                method: 'POST',
+                headers: window.csrfHeaders(),
+                body: JSON.stringify(this.requestForm),
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                this.requestError = json.message || 'Gagal mengirim permintaan. Mohon periksa isian Anda.';
+                return;
+            }
+            this.requestTicket = json.data?.ticket_code || 'REQ-OK';
+            this.requestSuccess = true;
+        } catch (e) {
+            this.requestError = 'Terjadi gangguan jaringan. Silakan coba lagi.';
+        } finally {
+            this.requestSubmitting = false;
+        }
+    },
 }));
 
 /* ------------------------------------------------------------------ */
@@ -503,12 +555,27 @@ Alpine.data('datasetDetail', () => ({
     isPresenterMode: false,
     isDownloadOpen: false,
     isInfographicOpen: false,
+    isCitationOpen: false,
+    citationFormat: 'apa',
+    citationCopied: false,
+    isApiModalOpen: false,
+    apiSnippetLang: 'curl',
+    apiCopiedKey: '',
+    isReportModalOpen: false,
+    reportForm: { requester_name: '', requester_email: '', organization: '', description: '' },
+    reportSubmitting: false,
+    reportSuccess: false,
+    reportTicket: '',
+    reportError: '',
+    shareCopied: false,
+    matrixCopied: false,
     isSpeaking: false,
     tone: 'executive',
     isGeneratingNarrative: false,
     selectedCategoryCode: '',
-    compareRegion1: '6101',
-    compareRegion2: '6171',
+    compareRegions: ['6101', '6171'],
+    compareAddCode: '',
+    comparePalette: ['#059669', '#2563eb', '#d97706', '#7c3aed', '#e11d48'],
 
     compositionRegion: '6100',
     compositionMode: 'stacked',
@@ -554,14 +621,48 @@ Alpine.data('datasetDetail', () => ({
         this.rankingYear = this.latestYear;
         this.matrixYear = this.latestYear;
 
-        const rerender = () => this.$nextTick(() => this.renderActiveChart());
+        // Pulihkan state dari URL query (?tab=...&cat=...&year=...&regions=...)
+        const params = new URLSearchParams(window.location.search);
+        const qTab = params.get('tab');
+        if (qTab && ['table', 'chart', 'ranking', 'map', 'compare', 'sdi'].includes(qTab)) {
+            this.activeTab = qTab;
+        }
+        const qCat = params.get('cat');
+        if (qCat && this.hasCategories && this.categories.some((c) => c.code === qCat)) {
+            this.selectedCategoryCode = qCat;
+            this.rankingCategory = qCat;
+        }
+        const qYear = Number(params.get('year'));
+        if (qYear && this.availableYears.includes(qYear)) {
+            this.mapYear = qYear;
+            this.rankingYear = qYear;
+            this.matrixYear = qYear;
+        }
+        const qRegions = params.get('regions');
+        if (qRegions) {
+            const validCodes = new Set(this.distinctRegions.map((r) => r.code));
+            const parsed = qRegions.split(',').map((s) => s.trim()).filter((c) => validCodes.has(c)).slice(0, 5);
+            if (parsed.length > 0) this.compareRegions = parsed;
+        } else {
+            const kabCodes = this.distinctRegions.filter((r) => r.code !== this.provinceCode).map((r) => r.code);
+            if (kabCodes.length >= 2 && (!kabCodes.includes(this.compareRegions[0]) || !kabCodes.includes(this.compareRegions[1]))) {
+                this.compareRegions = [kabCodes[0], kabCodes[1]];
+            }
+        }
+
+        const rerender = () => {
+            this.syncUrlState();
+            this.$nextTick(() => this.renderActiveChart());
+        };
         this.$watch('activeTab', rerender);
         this.$watch('chartSubView', rerender);
-        this.$watch('compareRegion1', rerender);
-        this.$watch('compareRegion2', rerender);
+        this.$watch('compareRegions', rerender);
+        this.$watch('mapYear', () => this.syncUrlState());
+        this.$watch('rankingYear', () => this.syncUrlState());
         this.$watch('compositionRegion', rerender);
         this.$watch('compositionMode', rerender);
         this.$watch('selectedCategoryCode', () => {
+            this.syncUrlState();
             this.$nextTick(() => {
                 this.mapYear = this.latestKabYear;
                 this.rankingYear = this.latestYear;
@@ -571,6 +672,150 @@ Alpine.data('datasetDetail', () => ({
         });
         window.addEventListener('resize', () => this.renderActiveChart());
         this.$nextTick(() => this.renderActiveChart());
+    },
+
+    syncUrlState() {
+        const params = new URLSearchParams();
+        if (this.activeTab && this.activeTab !== (this.presentation.default_tab || 'table')) params.set('tab', this.activeTab);
+        if (this.hasCategories && this.selectedCategoryCode && this.selectedCategoryCode !== this.categories[0]?.code) params.set('cat', this.selectedCategoryCode);
+        if (this.activeTab === 'map' && this.mapYear && this.mapYear !== this.latestKabYear) params.set('year', String(this.mapYear));
+        if (this.activeTab === 'ranking' && this.rankingYear && this.rankingYear !== this.latestYear) params.set('year', String(this.rankingYear));
+        if (this.activeTab === 'compare' && this.compareRegions.length > 0) params.set('regions', this.compareRegions.join(','));
+        const qs = params.toString();
+        const url = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+        window.history.replaceState({}, '', url);
+    },
+    async copyShareUrl() {
+        this.syncUrlState();
+        await this.copyText(window.location.href, 'share');
+        this.shareCopied = true;
+        setTimeout(() => { this.shareCopied = false; }, 2000);
+    },
+    async copyText(text, key = '') {
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch (e) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+        if (key) {
+            this.apiCopiedKey = key;
+            setTimeout(() => { if (this.apiCopiedKey === key) this.apiCopiedKey = ''; }, 2000);
+        }
+    },
+    regionNameByCode(code) {
+        const found = this.distinctRegions.find((r) => r.code === code);
+        return found ? found.name : (code === this.provinceCode ? this.provinceName : code);
+    },
+    addCompareRegion() {
+        if (!this.compareAddCode || this.compareRegions.length >= 5 || this.compareRegions.includes(this.compareAddCode)) return;
+        this.compareRegions = [...this.compareRegions, this.compareAddCode];
+        this.compareAddCode = '';
+    },
+    removeCompareRegion(code) {
+        if (this.compareRegions.length <= 1) return;
+        this.compareRegions = this.compareRegions.filter((c) => c !== code);
+    },
+    get citationText() {
+        const org = this.dataset.organization?.name || 'Pemerintah Provinsi Kalimantan Barat';
+        const title = this.dataset.title || '';
+        const year = this.latestYear;
+        const url = `${window.location.origin}/dataset/${this.dataset.slug}`;
+        const today = new Date();
+        const accessedId = today.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        const accessedEn = today.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        if (this.citationFormat === 'ieee') {
+            return `${org}, "${title}," Portal Satu Data Kalimantan Barat, ${year}. [Online]. Available: ${url}. [Accessed: ${accessedEn}].`;
+        }
+        if (this.citationFormat === 'sdi') {
+            return `Sumber: ${org}. (${year}). ${title} (${this.dataset.unit}). Portal Resmi Satu Data Kalimantan Barat — Dinas Komunikasi dan Informatika Provinsi Kalimantan Barat. Diakses pada ${accessedId} melalui ${url}.`;
+        }
+        if (this.citationFormat === 'bibtex') {
+            const key = String(this.dataset.slug || 'dataset').replace(/[^a-z0-9]/gi, '_') + '_' + year;
+            return `@misc{${key},\n  author = {{${org}}},\n  title = {{${title}}},\n  year = {${year}},\n  publisher = {Portal Satu Data Kalimantan Barat},\n  howpublished = {\\url{${url}}},\n  note = {Diakses: ${accessedId}}\n}`;
+        }
+        return `${org}. (${year}). ${title} [Dataset]. Portal Satu Data Kalimantan Barat. Diakses ${accessedId}, dari ${url}`;
+    },
+    async copyCitation() {
+        await this.copyText(this.citationText);
+        this.citationCopied = true;
+        setTimeout(() => { this.citationCopied = false; }, 2000);
+    },
+    get apiEndpointUrl() {
+        return `${window.location.origin}/api/v1/datasets/${this.dataset.slug}`;
+    },
+    get apiSnippetCode() {
+        const base = window.location.origin;
+        const slug = this.dataset.slug;
+        if (this.apiSnippetLang === 'python') {
+            return `import pandas as pd\n\nurl = "${base}/api/v1/datasets/${slug}/export?format=csv"\ndf = pd.read_csv(url)\nprint(df.head())`;
+        }
+        if (this.apiSnippetLang === 'r') {
+            return `url <- "${base}/api/v1/datasets/${slug}/export?format=csv"\ndf <- read.csv(url)\nhead(df)`;
+        }
+        if (this.apiSnippetLang === 'js') {
+            return `const res = await fetch("${base}/api/v1/datasets/${slug}");\nconst { data } = await res.json();\nconsole.log(data.title, data.records.slice(0, 5));`;
+        }
+        return `curl -s "${base}/api/v1/datasets/${slug}" | jq '.data.records[:5]'`;
+    },
+    async submitCorrection() {
+        this.reportSubmitting = true;
+        this.reportError = '';
+        try {
+            const res = await fetch('/api/v1/data-requests', {
+                method: 'POST',
+                headers: window.csrfHeaders(),
+                body: JSON.stringify({
+                    type: 'correction',
+                    dataset_slug: this.dataset.slug,
+                    subject: `Koreksi Data: ${this.dataset.title}`,
+                    ...this.reportForm,
+                }),
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                this.reportError = json.message || 'Gagal mengirim laporan. Periksa isian Anda.';
+                return;
+            }
+            this.reportTicket = json.data?.ticket_code || 'REQ-OK';
+            this.reportSuccess = true;
+            this.reportForm = { requester_name: '', requester_email: '', organization: '', description: '' };
+        } catch (e) {
+            this.reportError = 'Terjadi gangguan jaringan. Silakan coba lagi.';
+        } finally {
+            this.reportSubmitting = false;
+        }
+    },
+    downloadChartPNG(elId, suffix = 'grafik') {
+        const el = document.getElementById(elId);
+        const chart = window.getChartInstance(el);
+        if (!chart) return;
+        const dataUrl = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' });
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = `${this.dataset.slug}_${suffix}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    },
+    async copyMatrixTable() {
+        const model = this.matrixModel;
+        const header = [model.rowHeader, ...model.columns.map((c) => c.label)].join('\t');
+        const body = model.rows.map((r) => [
+            `${r.code} ${r.label}`,
+            ...model.columns.map((c) => {
+                const cell = r.cells[c.key];
+                if (!cell) return '-';
+                return cell.display + (cell.provisional ? ' **' : '');
+            }),
+        ].join('\t'));
+        await this.copyText([header, ...body].join('\n'));
+        this.matrixCopied = true;
+        setTimeout(() => { this.matrixCopied = false; }, 2000);
     },
 
     /* ---------------- Data derivations ---------------- */
@@ -642,14 +887,13 @@ Alpine.data('datasetDetail', () => ({
         const years = this.availableYears;
         const build = (code) => years.map((yr) => {
             const rec = this.currentCategoryRecords.find((r) => r.region_code === code && Number(r.year) === yr);
-            return rec ? rec.value : 0;
+            return rec ? rec.value : null;
         });
-        const reg1 = this.regions.find((r) => r.code === this.compareRegion1);
-        const reg2 = this.regions.find((r) => r.code === this.compareRegion2);
-        return [
-            { name: reg1?.name || 'Wilayah 1', data: build(this.compareRegion1), color: '#059669' },
-            { name: reg2?.name || 'Wilayah 2', data: build(this.compareRegion2), color: '#2563eb' },
-        ];
+        return this.compareRegions.map((code, idx) => ({
+            name: this.regionNameByCode(code),
+            data: build(code),
+            color: this.comparePalette[idx % this.comparePalette.length],
+        }));
     },
     get distinctRegions() {
         if (this.regions.length > 0) return this.regions;
@@ -2014,6 +2258,163 @@ Alpine.data('adminIngestion', () => ({
         } catch (e) {
             this.submitResult = { success: false, message: 'Terjadi gangguan jaringan atau server saat melakukan ingestion.' };
         } finally { this.isSubmitting = false; }
+    },
+}));
+
+/* ------------------------------------------------------------------ */
+/* Alpine: Cross-Indicator Explorer                                    */
+/* ------------------------------------------------------------------ */
+Alpine.data('crossExplorer', () => ({
+    indicators: [],
+    regions: [],
+    provinceCode: '6100',
+    slugX: '',
+    slugY: '',
+    selectedYear: null,
+
+    init() {
+        const cfg = window.__EXPLORER__ || {};
+        this.indicators = cfg.indicators || [];
+        this.regions = cfg.regions || [];
+        this.provinceCode = cfg.provinceCode || '6100';
+        const params = new URLSearchParams(window.location.search);
+        const qx = params.get('x');
+        const qy = params.get('y');
+        this.slugX = this.indicators.some((i) => i.slug === qx) ? qx : (this.indicators[0]?.slug || '');
+        this.slugY = this.indicators.some((i) => i.slug === qy) ? qy : (this.indicators[1]?.slug || this.indicators[0]?.slug || '');
+        this.selectedYear = this.sharedYears[this.sharedYears.length - 1] || null;
+
+        this.$watch('slugX', () => this.onSelectionChange());
+        this.$watch('slugY', () => this.onSelectionChange());
+        this.$watch('selectedYear', () => this.$nextTick(() => this.renderCharts()));
+        window.addEventListener('resize', () => this.renderCharts());
+        this.$nextTick(() => this.renderCharts());
+    },
+    onSelectionChange() {
+        const years = this.sharedYears;
+        if (!years.includes(Number(this.selectedYear))) {
+            this.selectedYear = years.length ? years[years.length - 1] : null;
+        }
+        this.$nextTick(() => this.renderCharts());
+    },
+    get indX() { return this.indicators.find((i) => i.slug === this.slugX) || null; },
+    get indY() { return this.indicators.find((i) => i.slug === this.slugY) || null; },
+    get sharedYears() {
+        if (!this.indX || !this.indY) return [];
+        const setY = new Set((this.indY.years || []).map(Number));
+        return (this.indX.years || []).map(Number).filter((yr) => setY.has(yr)).sort((a, b) => a - b);
+    },
+    get pairedRegions() {
+        if (!this.indX || !this.indY || !this.selectedYear) return [];
+        const yr = String(this.selectedYear);
+        const mapX = this.indX.series?.[yr] || {};
+        const mapY = this.indY.series?.[yr] || {};
+        const rows = [];
+        this.regions.forEach((r) => {
+            if (r.code === this.provinceCode) return;
+            const vx = mapX[r.code];
+            const vy = mapY[r.code];
+            if (vx !== undefined && vx !== null && vy !== undefined && vy !== null) {
+                rows.push({ code: r.code, name: r.name, x: Number(vx), y: Number(vy) });
+            }
+        });
+        return rows;
+    },
+    get pearsonR() {
+        const pts = this.pairedRegions;
+        if (pts.length < 3) return null;
+        const n = pts.length;
+        const meanX = pts.reduce((s, p) => s + p.x, 0) / n;
+        const meanY = pts.reduce((s, p) => s + p.y, 0) / n;
+        let num = 0, denX = 0, denY = 0;
+        pts.forEach((p) => {
+            const dx = p.x - meanX;
+            const dy = p.y - meanY;
+            num += dx * dy;
+            denX += dx * dx;
+            denY += dy * dy;
+        });
+        const denom = Math.sqrt(denX * denY);
+        return denom > 0 ? num / denom : null;
+    },
+    get pearsonLabel() {
+        const r = this.pearsonR;
+        if (r === null) return 'Data belum cukup (min. 3 wilayah)';
+        const abs = Math.abs(r);
+        const dir = r >= 0 ? 'positif (searah)' : 'negatif (berlawanan)';
+        if (abs >= 0.7) return `Korelasi kuat ${dir}`;
+        if (abs >= 0.4) return `Korelasi sedang ${dir}`;
+        if (abs >= 0.2) return `Korelasi lemah ${dir}`;
+        return 'Hampir tidak berkorelasi linier';
+    },
+    renderCharts() {
+        this.renderScatter();
+        this.renderDualTrend();
+    },
+    renderScatter() {
+        const el = document.getElementById('explorerScatterChart');
+        if (!el || this.pairedRegions.length === 0) return;
+        const ux = this.indX?.unit || '';
+        const uy = this.indY?.unit || '';
+        window.renderChart(el, {
+            tooltip: {
+                trigger: 'item',
+                formatter: (p) => {
+                    const d = p.data;
+                    return `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">${window.escapeHtml(d.name)}</div>` +
+                        `<div style="font-size:11px;">${window.escapeHtml(this.indX?.title)}: <strong>${window.fmtNumber(d.value[0], 2)} ${window.escapeHtml(ux)}</strong></div>` +
+                        `<div style="font-size:11px;">${window.escapeHtml(this.indY?.title)}: <strong>${window.fmtNumber(d.value[1], 2)} ${window.escapeHtml(uy)}</strong></div>`;
+                },
+            },
+            grid: { left: '6%', right: '8%', top: '10%', bottom: '12%', containLabel: true },
+            xAxis: { type: 'value', scale: true, name: `${this.indX?.title || 'X'} (${ux})`, nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: '#065f46', fontSize: 11, fontWeight: 'bold' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            yAxis: { type: 'value', scale: true, name: `${this.indY?.title || 'Y'} (${uy})`, nameTextStyle: { color: '#1e40af', fontSize: 11, fontWeight: 'bold' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+            series: [{
+                type: 'scatter',
+                symbolSize: 14,
+                itemStyle: { color: '#059669', borderColor: '#ffffff', borderWidth: 2, shadowBlur: 6, shadowColor: 'rgba(5,150,105,0.25)' },
+                label: { show: true, position: 'top', fontSize: 10, color: '#334155', formatter: (p) => p.data.shortName },
+                data: this.pairedRegions.map((r) => ({
+                    name: r.name,
+                    shortName: r.name.replace(/^Kab\.\s+|^Kota\s+/i, ''),
+                    value: [r.x, r.y],
+                })),
+            }],
+        });
+    },
+    renderDualTrend() {
+        const el = document.getElementById('explorerDualTrendChart');
+        if (!el || !this.indX || !this.indY) return;
+        const yearsSet = new Set([...(this.indX.years || []), ...(this.indY.years || [])].map(Number));
+        const years = Array.from(yearsSet).sort((a, b) => a - b);
+        const getVal = (ind, yr) => {
+            const byReg = ind.series?.[String(yr)] || {};
+            if (byReg[this.provinceCode] !== undefined) return Number(byReg[this.provinceCode]);
+            const vals = Object.values(byReg).map(Number).filter((v) => !isNaN(v));
+            return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+        };
+        window.renderChart(el, {
+            tooltip: { trigger: 'axis' },
+            legend: { bottom: 0, textStyle: { fontSize: 11, color: '#475569' } },
+            grid: { left: '5%', right: '5%', top: '12%', bottom: '15%', containLabel: true },
+            xAxis: { type: 'category', data: years.map(String) },
+            yAxis: [
+                { type: 'value', scale: true, name: this.indX.unit, nameTextStyle: { color: '#059669', fontSize: 11 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+                { type: 'value', scale: true, name: this.indY.unit, nameTextStyle: { color: '#2563eb', fontSize: 11 }, splitLine: { show: false } },
+            ],
+            series: [
+                { name: this.indX.title, type: 'line', yAxisIndex: 0, smooth: true, itemStyle: { color: '#059669' }, lineStyle: { width: 3 }, data: years.map((yr) => getVal(this.indX, yr)) },
+                { name: this.indY.title, type: 'line', yAxisIndex: 1, smooth: true, itemStyle: { color: '#2563eb' }, lineStyle: { width: 3 }, data: years.map((yr) => getVal(this.indY, yr)) },
+            ],
+        });
+    },
+    downloadPng(elId, suffix) {
+        const chart = window.getChartInstance(document.getElementById(elId));
+        if (!chart) return;
+        const a = document.createElement('a');
+        a.href = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' });
+        a.download = `eksplorasi_${this.slugX}_vs_${this.slugY}_${suffix}.png`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
     },
 }));
 

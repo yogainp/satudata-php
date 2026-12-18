@@ -37,7 +37,7 @@
         <div role="status" class="max-w-3xl mx-auto bg-white rounded-3xl border border-slate-200/90 p-10 text-center shadow-xs">
             <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4"><i data-lucide="shield-off" class="w-6 h-6" aria-hidden></i></div>
             <h2 class="text-lg font-bold text-slate-900 mb-2">Belum ada indikator yang memenuhi standar kualitas analisis</h2>
-            <p class="text-sm text-slate-600 max-w-xl mx-auto">Story ini hanya menampilkan indikator kualitas tier A/B dari snapshot <span class="font-mono text-xs">indicator_quality</span>. Angka tier C/D sengaja tidak ditampilkan sebagai pengganti agar halaman ini tetap dapat dipertanggungjawabkan.</p>
+            <p class="text-sm text-slate-600 max-w-xl mx-auto">Cerita analisis ini hanya menampilkan indikator yang memenuhi standar kualitas tier A/B. Indikator tier C/D sengaja tidak ditampilkan agar hasil analisis tetap akurat dan dapat dipertanggungjawabkan.</p>
             @if (count($payload['excluded']) > 0)
                 <div class="mt-6 text-left">
                     <div class="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5"><i data-lucide="database" class="w-3.5 h-3.5"></i>Indikator definisi story yang digugurkan</div>
@@ -51,7 +51,7 @@
                     </ul>
                 </div>
             @endif
-            <p class="text-xs text-slate-500 mt-6">Data akan ditinjau ulang setiap pembaruan snapshot kualitas (maks. 1 jam). Sumber angka: <span class="font-semibold">BPS Provinsi Kalimantan Barat</span> melalui kanonik <span class="font-mono text-[11px]">data_records</span> {{ portal('provinceName') }}.</p>
+            <p class="text-xs text-slate-500 mt-6">Data ditinjau ulang secara berkala mengikuti pemutakhiran data resmi. Sumber angka: <span class="font-semibold">BPS Provinsi Kalimantan Barat &amp; OPD Produsen Data</span> {{ portal('provinceName') }}.</p>
         </div>
     @else
         <div x-data="analyticsStory" class="space-y-6">
@@ -78,7 +78,7 @@
                     @foreach ($payload['excluded'] as $i => $item)
                         @if ($i > 0); @endif <code class="font-mono">{{ $item['slug'] }}</code> ({{ $item['reason'] }})
                     @endforeach
-                    . Story ini self-healing — begitu indikator memenuhi standar tier A/B, ia tampil kembali tanpa perubahan kode.
+                    . Halaman ini diperbarui otomatis — begitu indikator memenuhi standar kualitas tier A/B, datanya akan tampil kembali.
                 </div>
             @endif
 

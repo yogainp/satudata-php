@@ -41,34 +41,53 @@
                     <a href="/api/v1/datasets/{{ $dataset['slug'] }}/export?format=xlsx-matrix" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-emerald-50 flex items-center justify-between text-slate-700 hover:text-emerald-800 transition cursor-pointer">
                         <div class="flex items-center gap-2">
                             <i data-lucide="table" class="w-4 h-4 text-emerald-700 shrink-0"></i>
-                            <div><div class="font-bold text-slate-900">Excel Matriks (Gaya BPS)</div><div class="text-[10px] text-slate-500">Tabel siap cetak (Wilayah &times; Tahun)</div></div>
+                            <div><div class="font-bold text-slate-900">Excel Matriks (Gaya BPS)</div><div class="text-[10px] text-slate-500">Siap tempel ke Word, laporan &amp; skripsi</div></div>
                         </div>
                     </a>
                     <a href="/api/v1/datasets/{{ $dataset['slug'] }}/export?format=csv" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-emerald-700 transition cursor-pointer">
                         <div class="flex items-center gap-2">
                             <i data-lucide="file-text" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                            <div><div class="font-semibold text-slate-900">Format CSV</div><div class="text-[10px] text-slate-500">Tabel data deret waktu standar</div></div>
+                            <div><div class="font-semibold text-slate-900">Format CSV (Tidy Data)</div><div class="text-[10px] text-slate-500">Siap olah di SPSS, R, Python, Stata</div></div>
                         </div>
                         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">.CSV</span>
                     </a>
                     <a href="/api/v1/datasets/{{ $dataset['slug'] }}/export?format=xlsx" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-blue-700 transition cursor-pointer">
                         <div class="flex items-center gap-2">
                             <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                            <div><div class="font-semibold text-slate-900">Format Excel</div><div class="text-[10px] text-slate-500">Spreadsheet laporan kedinasan</div></div>
+                            <div><div class="font-semibold text-slate-900">Excel Tidy + Metadata SDI</div><div class="text-[10px] text-slate-500">Cocok untuk Pivot Table &amp; analisis</div></div>
                         </div>
                         <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">.XLSX</span>
                     </a>
-                    <a :href="`/api/v1/datasets/{{ $dataset['slug'] }}/export?format=geojson&year=${latestYear}`" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-sky-700 transition cursor-pointer">
+                    <a href="/api/v1/datasets/{{ $dataset['slug'] }}/export?format=json" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-indigo-700 transition cursor-pointer">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="braces" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                            <div><div class="font-semibold text-slate-900">Format JSON</div><div class="text-[10px] text-slate-500">Integrasi aplikasi &amp; skrip analitik</div></div>
+                        </div>
+                        <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">.JSON</span>
+                    </a>
+                    <a :href="`/api/v1/datasets/{{ $dataset['slug'] }}/export?format=geojson&year=${mapYear || latestKabYear}`" @click="isDownloadOpen = false" class="w-full text-left px-3 py-2 text-xs rounded-xl hover:bg-slate-50 flex items-center justify-between text-slate-700 hover:text-sky-700 transition cursor-pointer">
                         <div class="flex items-center gap-2">
                             <i data-lucide="map-pin" class="w-4 h-4 text-sky-600 shrink-0"></i>
-                            <div><div class="font-semibold text-slate-900">Format GeoJSON</div><div class="text-[10px] text-slate-500">Peta batas 14 Kab/Kota</div></div>
+                            <div><div class="font-semibold text-slate-900">Format GeoJSON (<span x-text="mapYear || latestKabYear"></span>)</div><div class="text-[10px] text-slate-500">Peta 14 Kab/Kota (QGIS/ArcGIS)</div></div>
                         </div>
                         <span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200">.GEOJSON</span>
                     </a>
                 </div>
             </div>
+            <button @click="isCitationOpen = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs transition cursor-pointer" title="Salin sitasi resmi (APA, IEEE, BibTeX, SDI)">
+                <i data-lucide="quote" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i><span>Kutip</span>
+            </button>
+            <button @click="isApiModalOpen = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs transition cursor-pointer" title="Lihat endpoint API &amp; contoh kode Python, R, cURL">
+                <i data-lucide="code-2" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i><span>API</span>
+            </button>
+            <button @click="copyShareUrl()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs transition cursor-pointer" title="Salin tautan dengan posisi tab &amp; filter saat ini">
+                <i data-lucide="share-2" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i><span x-text="shareCopied ? 'Tersalin!' : 'Bagikan'"></span>
+            </button>
             <button @click="isInfographicOpen = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 rounded-xl text-xs font-semibold shadow-2xs transition cursor-pointer" title="Buat Kartu Infografis Siap Bagikan ke Media Sosial atau Bahan Rapat">
                 <i data-lucide="image" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i><span>Infografis</span>
+            </button>
+            <button @click="isReportModalOpen = true" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200/90 hover:border-rose-200 rounded-xl text-xs font-semibold shadow-2xs transition cursor-pointer" title="Laporkan koreksi angka atau ajukan pertanyaan terkait dataset ini">
+                <i data-lucide="flag" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i><span class="hidden sm:inline">Koreksi</span>
             </button>
             <button @click="isPresenterMode = !isPresenterMode" :class="isPresenterMode ? 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs'" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer" title="Tampilan layar penuh untuk presentasi rapat">
                 <i data-lucide="minimize-2" class="w-3.5 h-3.5 shrink-0" x-show="isPresenterMode"></i>
@@ -209,11 +228,14 @@
 
     {{-- TAB 1: CHART --}}
     <div x-show="activeTab === 'chart'" class="space-y-4 animate-in">
-        <div x-show="hasCategories" class="flex items-center justify-end">
-            <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div x-show="hasCategories" class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
                 <button @click="chartSubView = 'trend'" :class="chartSubView === 'trend' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5"><i data-lucide="line-chart" class="w-3.5 h-3.5"></i><span>Tren Deret Waktu</span></button>
                 <button @click="chartSubView = 'composition'" :class="chartSubView === 'composition' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5"><i data-lucide="layers" class="w-3.5 h-3.5"></i><span>Komposisi Kategori (Stacked Bar)</span></button>
             </div>
+            <button type="button" @click="downloadChartPNG(chartSubView === 'composition' && hasCategories ? 'detailCompositionChart' : 'detailTrendChart', chartSubView === 'composition' ? 'komposisi' : 'tren')" class="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600"></i><span>Simpan Grafik (PNG)</span>
+            </button>
         </div>
         <div x-show="chartSubView === 'trend' || !hasCategories" class="w-full bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs" role="img" aria-label="Grafik tren {{ $dataset['unit'] }}">
             <div id="detailTrendChart" style="width: 100%; height: 380px"></div>
@@ -440,36 +462,52 @@
                     <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-mono text-[10px] font-bold border border-sky-400/30">DATA SPASIAL TERSEDIA</span>
                     <h4 class="text-sm font-bold text-white">Unduh Data Spasial Wilayah (GeoJSON)</h4>
                 </div>
-                <p class="text-xs text-sky-200/80 leading-relaxed max-w-2xl">Unduh file batas wilayah 14 kabupaten/kota di Kalimantan Barat dengan data capaian {{ $dataset['title'] }} tahun <span x-text="latestYear"></span> untuk pemetaan dan analisis geospasial.</p>
+                <p class="text-xs text-sky-200/80 leading-relaxed max-w-2xl">Unduh file batas wilayah 14 kabupaten/kota di Kalimantan Barat dengan data capaian {{ $dataset['title'] }} tahun <span x-text="mapYear || latestKabYear"></span> untuk pemetaan dan analisis geospasial.</p>
             </div>
-            <a :href="`/api/v1/datasets/{{ $dataset['slug'] }}/export?format=geojson&year=${latestYear}`" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-500 hover:bg-sky-400 text-slate-950 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer whitespace-nowrap self-start sm:self-auto">
-                <i data-lucide="download" class="w-4 h-4"></i><span>Unduh GeoJSON (.geojson)</span>
+            <a :href="`/api/v1/datasets/{{ $dataset['slug'] }}/export?format=geojson&year=${mapYear || latestKabYear}`" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-sky-500 hover:bg-sky-400 text-slate-950 rounded-xl text-xs font-bold transition shadow-sm cursor-pointer whitespace-nowrap self-start sm:self-auto">
+                <i data-lucide="download" class="w-4 h-4"></i><span>Unduh GeoJSON (<span x-text="mapYear || latestKabYear"></span>)</span>
             </a>
         </div>
     </div>
 
-    {{-- TAB 4: COMPARE --}}
-    <div x-show="activeTab === 'compare'" x-cloak class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-6 animate-in">
-        <div>
-            <h3 class="text-base font-bold text-slate-900">Perbandingan 2 Daerah (Head-to-Head)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Pilih dua kabupaten/kota untuk melihat perbandingan perkembangan data dari tahun ke tahun.</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+    {{-- TAB 4: COMPARE (MULTI-REGION 2-5 DAERAH) --}}
+    <div x-show="activeTab === 'compare'" x-cloak class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs space-y-5 animate-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-                <label class="block text-xs font-bold text-emerald-800 mb-1">Wilayah 1 (Garis Hijau):</label>
-                <select x-model="compareRegion1" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-emerald-600">
-                    <template x-for="r in distinctRegions.filter(r => r.code !== provinceCode)" :key="r.code"><option :value="r.code" x-text="r.name"></option></template>
-                </select>
+                <h3 class="text-base font-bold text-slate-900">Perbandingan Antar-Daerah (Hingga 5 Wilayah)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Pilih 2 hingga 5 kabupaten/kota (atau Provinsi Kalbar) untuk membandingkan tren perkembangan dari tahun ke tahun.</p>
             </div>
-            <div>
-                <label class="block text-xs font-bold text-blue-800 mb-1">Wilayah 2 (Garis Biru):</label>
-                <select x-model="compareRegion2" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-blue-600">
-                    <template x-for="r in distinctRegions.filter(r => r.code !== provinceCode)" :key="r.code"><option :value="r.code" x-text="r.name"></option></template>
+            <button type="button" @click="downloadChartPNG('detailCompareChart', 'perbandingan')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition cursor-pointer self-start sm:self-auto">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600"></i><span>Simpan Grafik (PNG)</span>
+            </button>
+        </div>
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <template x-for="(code, idx) in compareRegions" :key="code">
+                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 shadow-2xs">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="`background-color: ${comparePalette[idx % comparePalette.length]}`"></span>
+                        <span x-text="regionNameByCode(code)"></span>
+                        <button type="button" x-show="compareRegions.length > 1" @click="removeCompareRegion(code)" class="text-slate-400 hover:text-rose-600 transition cursor-pointer" title="Hapus wilayah">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </span>
+                </template>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1" x-show="compareRegions.length < 5">
+                <select x-model="compareAddCode" class="p-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-emerald-600">
+                    <option value="">+ Tambah wilayah untuk dibandingkan...</option>
+                    <template x-for="r in distinctRegions.filter(r => !compareRegions.includes(r.code))" :key="r.code">
+                        <option :value="r.code" x-text="r.code + ' - ' + r.name"></option>
+                    </template>
                 </select>
+                <button type="button" @click="addCompareRegion()" :disabled="!compareAddCode" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold transition cursor-pointer">
+                    Tambah Wilayah
+                </button>
+                <span class="text-[11px] text-slate-500 ml-auto"><span x-text="compareRegions.length"></span>/5 wilayah dipilih</span>
             </div>
         </div>
         <div class="w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-2">
-            <div id="detailCompareChart" style="width: 100%; height: 320px"></div>
+            <div id="detailCompareChart" style="width: 100%; height: 340px"></div>
         </div>
     </div>
 
@@ -488,6 +526,7 @@
                     <button @click="tableSubView = 'matrix'" :class="tableSubView === 'matrix' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Tabel Matriks (BPS)</button>
                     <button @click="tableSubView = 'tidy'" :class="tableSubView === 'tidy' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Data Mentah (Tidy)</button>
                 </div>
+                <button x-show="tableSubView === 'matrix'" @click="copyMatrixTable()" class="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold transition cursor-pointer shadow-2xs"><i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-600"></i><span x-text="matrixCopied ? 'Tabel Tersalin!' : 'Salin Tabel'"></span></button>
                 <button @click="exportMatrixXLSX()" class="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Excel Matriks</span></button>
                 <button x-show="tableSubView === 'tidy'" @click="exportTableCSV()" class="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>CSV Tidy (<span x-text="tableFiltered.length"></span>)</span></button>
             </div>
@@ -755,6 +794,124 @@
                     <span x-text="isGeneratingImage ? 'Menyiapkan Gambar...' : 'Unduh Gambar PNG (High-Res)'"></span>
                 </button>
             </div>
+        </div>
+    </div>
+
+    {{-- Citation Modal --}}
+    <div x-show="isCitationOpen" x-cloak @click.self="isCitationOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in">
+        <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-amber-100 text-amber-700"><i data-lucide="quote" class="w-4 h-4"></i></div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Sitasi Otomatis Dataset</h2>
+                        <p class="text-xs text-slate-500">Salin referensi resmi untuk skripsi, jurnal, atau dokumen perencanaan</p>
+                    </div>
+                </div>
+                <button @click="isCitationOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4 overflow-y-auto">
+                <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                    <button @click="citationFormat = 'apa'" :class="citationFormat === 'apa' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">APA (7th)</button>
+                    <button @click="citationFormat = 'ieee'" :class="citationFormat === 'ieee' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">IEEE</button>
+                    <button @click="citationFormat = 'sdi'" :class="citationFormat === 'sdi' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Format Resmi SDI/BPS</button>
+                    <button @click="citationFormat = 'bibtex'" :class="citationFormat === 'bibtex' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">BibTeX</button>
+                </div>
+                <pre class="p-4 rounded-2xl bg-slate-900 text-emerald-200 text-xs leading-relaxed whitespace-pre-wrap font-mono overflow-x-auto" x-text="citationText"></pre>
+                <div class="flex items-center justify-between gap-3">
+                    <span class="text-[11px] text-slate-500">Mencantumkan produsen data, tahun data terakhir, dan tanggal akses hari ini.</span>
+                    <button @click="copyCitation()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shrink-0">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span x-text="citationCopied ? 'Sitasi Tersalin!' : 'Salin Sitasi'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- API Access Modal --}}
+    <div x-show="isApiModalOpen" x-cloak @click.self="isApiModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in">
+        <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-blue-100 text-blue-700"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Akses API Dataset</h2>
+                        <p class="text-xs text-slate-500">Integrasikan langsung ke Python, R, JavaScript, atau sistem instansi</p>
+                    </div>
+                </div>
+                <button @click="isApiModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4 overflow-y-auto text-xs">
+                <div class="space-y-2">
+                    <label class="font-bold text-slate-700 block">Endpoint REST API (JSON):</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" readonly :value="apiEndpointUrl" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800 text-[11px] outline-none">
+                        <button @click="copyText(apiEndpointUrl, 'endpoint')" class="px-3 py-2 bg-slate-900 hover:bg-emerald-700 text-white rounded-xl font-bold transition cursor-pointer shrink-0" x-text="apiCopiedKey === 'endpoint' ? 'Tersalin!' : 'Salin'"></button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl font-semibold">
+                    <button @click="apiSnippetLang = 'curl'" :class="apiSnippetLang === 'curl' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">cURL</button>
+                    <button @click="apiSnippetLang = 'python'" :class="apiSnippetLang === 'python' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">Python (pandas)</button>
+                    <button @click="apiSnippetLang = 'r'" :class="apiSnippetLang === 'r' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">R</button>
+                    <button @click="apiSnippetLang = 'js'" :class="apiSnippetLang === 'js' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-600'" class="px-3 py-1.5 rounded-lg transition cursor-pointer">JavaScript</button>
+                </div>
+                <div class="relative">
+                    <pre class="p-4 rounded-2xl bg-slate-900 text-sky-200 text-[11px] leading-relaxed whitespace-pre-wrap font-mono overflow-x-auto" x-text="apiSnippetCode"></pre>
+                    <button @click="copyText(apiSnippetCode, 'snippet')" class="absolute top-3 right-3 px-2.5 py-1 bg-slate-800 hover:bg-emerald-600 text-white rounded-lg text-[10px] font-bold transition cursor-pointer" x-text="apiCopiedKey === 'snippet' ? 'Tersalin!' : 'Salin Kode'"></button>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span class="text-slate-500">Tanpa API key &bull; Tersedia juga format CKAN v3</span>
+                    <a href="/api-docs" class="font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">Buka Dokumentasi API Lengkap <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Correction / Feedback Modal --}}
+    <div x-show="isReportModalOpen" x-cloak @click.self="isReportModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in">
+        <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-rose-100 text-rose-700"><i data-lucide="flag" class="w-4 h-4"></i></div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Laporkan Koreksi / Masukan Data</h2>
+                        <p class="text-xs text-slate-500">Sampaikan temuan perbedaan angka atau saran perbaikan ke Walidata</p>
+                    </div>
+                </div>
+                <button @click="isReportModalOpen = false" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form @submit.prevent="submitCorrection()" class="p-6 space-y-4 overflow-y-auto text-xs">
+                <div x-show="reportSuccess" x-cloak class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
+                    <div class="font-bold text-sm">Laporan Terkirim!</div>
+                    <p>Terima kasih, masukan Anda telah dicatat dengan nomor tiket <strong class="font-mono" x-text="reportTicket"></strong> dan akan ditinjau oleh tim Walidata.</p>
+                </div>
+                <div x-show="reportError" x-cloak class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-medium" x-text="reportError"></div>
+                <div x-show="!reportSuccess" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+                            <input type="text" required x-model="reportForm.requester_name" placeholder="Nama Anda" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1">Email *</label>
+                            <input type="email" required x-model="reportForm.requester_email" placeholder="nama@instansi.go.id" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Instansi / Kampus / Organisasi</label>
+                        <input type="text" x-model="reportForm.organization" placeholder="Contoh: Bappeda Prov. Kalbar / Universitas Tanjungpura" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Rincian Koreksi atau Pertanyaan *</label>
+                        <textarea required rows="4" x-model="reportForm.description" placeholder="Sebutkan wilayah, tahun, nilai yang janggal, atau referensi resmi pembanding..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none"></textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" @click="isReportModalOpen = false" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" :disabled="reportSubmitting" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold transition cursor-pointer" x-text="reportSubmitting ? 'Mengirim...' : 'Kirim Laporan'"></button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 </div>

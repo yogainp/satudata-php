@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Analisis & Visualisasi - Satu Data Kalbar')
-@section('meta_description', 'Analisis lintas-indikator Kalimantan Barat: tren, disparitas antar kabupaten/kota, dan konsentrasi produksi — seluruh angka berprovenance dari data_records dengan badge kualitas tier A/B.')
+@section('meta_description', 'Analisis lintas-indikator Kalimantan Barat: tren, disparitas antar kabupaten/kota, dan konsentrasi produksi bersumber dari data resmi terverifikasi dengan standar kualitas tier A/B.')
 
 @php
     $tierStyle = [
@@ -28,7 +28,7 @@
             <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs"><i data-lucide="bar-chart-3" class="w-6 h-6" aria-hidden></i></div>
             <div class="min-w-0">
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Analisis &amp; Visualisasi</h1>
-                <p class="text-sm text-slate-600 mt-1 max-w-3xl">Cerita analisis lintas-indikator {{ portal('provinceName') }}. Seluruh angka dihitung dari <span class="font-mono text-xs">data_records</span> (sumber BPS) dan hanya menampilkan indikator kualitas tier A/B — tanpa imputasi, tanpa angka rekayasa.</p>
+                <p class="text-sm text-slate-600 mt-1 max-w-3xl">Cerita analisis lintas-indikator {{ portal('provinceName') }}. Seluruh angka dihitung dari basis data resmi terverifikasi (sumber BPS &amp; OPD) dan hanya menampilkan indikator kualitas tier A/B — tanpa imputasi, tanpa angka rekayasa.</p>
             </div>
         </div>
     </header>
@@ -44,7 +44,7 @@
                     <div class="text-2xl font-extrabold tabular-nums mt-1">{{ $summary['tierCounts'][$tier] }}</div>
                     <div class="text-[11px] opacity-80">
                         @if ($tier === 'A') siap dianalisis penuh
-                        @elseif ($tier === 'B') dianalisis berlabel stale
+                        @elseif ($tier === 'B') dianalisis dengan catatan tahun data
                         @elseif ($tier === 'C') kartu angka, tanpa tren
                         @else tidak tampil sebagai angka resmi
                         @endif
@@ -54,8 +54,25 @@
         </div>
         <p class="text-[11px] text-slate-500 mt-2 flex items-center gap-1.5">
             <i data-lucide="database" class="w-3 h-3" aria-hidden></i>
-            Snapshot kualitas dihitung sistem per {{ $formatDate($summary['qualityComputedAt']) }} · pembaruan maksimal 1 jam (ISR). Aturan main: tier A penuh, tier B berlabel &quot;data terakhir YYYY&quot;, tier C tanpa tren, tier D tidak ditampilkan.
+            Pemutakhiran indeks kualitas data per {{ $formatDate($summary['qualityComputedAt']) }}. Aturan penyajian: tier A penuh, tier B dengan keterangan &quot;data terakhir YYYY&quot;, tier C tanpa grafik tren, tier D belum ditampilkan.
         </p>
+    </section>
+
+    <section aria-label="Eksplorasi kustom lintas-indikator" class="mb-8">
+        <div class="rounded-3xl bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white p-6 sm:p-8 border border-emerald-900/60 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span>Eksplorasi Kustom (Untuk Bappeda &amp; Peneliti)</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Bandingkan 2 Indikator Secara Bebas (Scatter Plot &amp; Tren Ganda)</h2>
+                <p class="text-xs sm:text-sm text-emerald-100/80 max-w-2xl">Pilih dua indikator dari sektor berbeda untuk melihat pola korelasi antar 14 kabupaten/kota lengkap dengan koefisien Pearson (r) dan perbandingan tren provinsi.</p>
+            </div>
+            <a href="/analisis/eksplorasi" class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs transition shadow-xs shrink-0 self-start lg:self-auto">
+                <span>Buka Eksplorasi Kustom</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
     </section>
 
     <section aria-label="Daftar cerita analisis">
@@ -87,7 +104,7 @@
                             @endif
                         </span>
                         @if ($story['runtimeSelection'])
-                            <span class="inline-flex items-center rounded-md border border-slate-200 bg-white text-slate-500 px-2 py-0.5">pilihan runtime dari snapshot</span>
+                            <span class="inline-flex items-center rounded-md border border-slate-200 bg-white text-slate-500 px-2 py-0.5">pembaruan otomatis</span>
                         @endif
                     </div>
                 </a>
@@ -96,7 +113,7 @@
     </section>
 
     <footer class="mt-10 text-xs text-slate-500 border-t border-slate-100 pt-6">
-        <p>Sumber angka: BPS Provinsi Kalimantan Barat melalui lapis kanonik <span class="font-mono">data_records</span> (period_type tahunan, tanpa needs_review). Katalog lengkap dengan badge kualitas per dataset tersedia di <a href="/dataset" class="text-emerald-700 font-semibold hover:text-emerald-600">Katalog Dataset</a>.</p>
+        <p>Sumber angka: BPS Provinsi Kalimantan Barat &amp; OPD produsen data resmi (deret waktu tahunan terverifikasi). Katalog lengkap dengan lencana kualitas per dataset tersedia di <a href="/dataset" class="text-emerald-700 font-semibold hover:text-emerald-600">Katalog Dataset</a>.</p>
     </footer>
 </div>
 @endsection

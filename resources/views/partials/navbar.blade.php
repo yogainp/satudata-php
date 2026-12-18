@@ -18,10 +18,10 @@
                 <a href="/dataset" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 font-semibold text-white rounded text-[11px] transition shadow-xs whitespace-nowrap">
                     Jelajah Data
                 </a>
-                <a href="/admin" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-medium rounded text-[11px] transition border border-slate-700 flex items-center gap-1 whitespace-nowrap" title="Akses Konsol Administrator & Manajemen Portal">
-                    <i data-lucide="shield-check" class="w-3 h-3 text-emerald-400 shrink-0"></i>
-                    <span class="hidden sm:inline">Konsol Admin</span>
-                    <span class="sm:hidden">Admin</span>
+                <a href="/api-docs" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-medium rounded text-[11px] transition border border-slate-700 flex items-center gap-1 whitespace-nowrap" title="Dokumentasi API Terbuka &amp; Integrasi CKAN">
+                    <i data-lucide="code-2" class="w-3 h-3 text-emerald-400 shrink-0"></i>
+                    <span class="hidden sm:inline">API Terbuka</span>
+                    <span class="sm:hidden">API</span>
                 </a>
             </div>
         </div>
@@ -44,16 +44,16 @@
                 $navLinks = [
                     ['href' => '/', 'label' => 'Beranda'],
                     ['href' => '/dataset', 'label' => 'Katalog Dataset'],
+                    ['href' => '/wilayah', 'label' => 'Profil Wilayah'],
                     ['href' => '/analisis', 'label' => 'Analisis'],
                     ['href' => '/jadwal-rilis', 'label' => 'Jadwal Rilis'],
-                    ['href' => '/#literasi', 'label' => 'Pojok Literasi'],
-                    ['href' => '/#statistik', 'label' => 'Statistik Makro'],
+                    ['href' => '/api-docs', 'label' => 'API'],
                 ];
                 $currentPath = '/'.ltrim(request()->path(), '/');
             @endphp
             <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
                 @foreach ($navLinks as $link)
-                    @php $isActive = $currentPath === $link['href']; @endphp
+                    @php $isActive = $link['href'] === '/' ? $currentPath === '/' : str_starts_with($currentPath, $link['href']); @endphp
                     <a href="{{ $link['href'] }}" class="transition {{ $isActive ? 'text-emerald-700 font-bold border-b-2 border-emerald-600 pb-1' : 'hover:text-emerald-600' }}">{{ $link['label'] }}</a>
                 @endforeach
             </div>

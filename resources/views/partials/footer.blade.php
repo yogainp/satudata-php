@@ -21,10 +21,12 @@
                 <ul class="space-y-1.5 text-slate-400">
                     <li><a href="/" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Beranda Portal</a></li>
                     <li><a href="/dataset" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Katalog Dataset</a></li>
+                    <li><a href="/wilayah" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Profil 14 Kabupaten/Kota</a></li>
                     <li><a href="/analisis" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Analisis &amp; Visualisasi</a></li>
+                    <li><a href="/analisis/eksplorasi" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Eksplorasi Lintas-Indikator</a></li>
                     <li><a href="/jadwal-rilis" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Jadwal Rilis Data</a></li>
+                    <li><a href="/api-docs" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Dokumentasi API Publik</a></li>
                     <li><a href="/#literasi" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Pojok Literasi Data</a></li>
-                    <li><a href="/#statistik" class="inline-flex min-h-6 items-center hover:text-emerald-400 transition">Statistik Makro</a></li>
                     <li class="pt-1">
                         <a href="/admin" class="text-emerald-400 hover:text-emerald-300 font-medium transition flex items-center gap-1">
                             <span>&bull;</span><span>Konsol Admin (Pengelola Portal)</span>
