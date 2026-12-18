@@ -6,6 +6,8 @@ class SpatialService
 {
     private static ?array $geo = null;
 
+    private static ?array $svgPaths = null;
+
     private static function rawGeo(): array
     {
         if (self::$geo === null) {
@@ -18,9 +20,12 @@ class SpatialService
 
     public static function svgPaths(): array
     {
-        $path = resource_path('data/kalbar-svg-paths.json');
+        if (self::$svgPaths === null) {
+            $path = resource_path('data/kalbar-svg-paths.json');
+            self::$svgPaths = json_decode((string) file_get_contents($path), true) ?: [];
+        }
 
-        return json_decode((string) file_get_contents($path), true) ?: [];
+        return self::$svgPaths;
     }
 
     public static function generateBaseKalbarGeoJSON(): array

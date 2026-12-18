@@ -84,6 +84,26 @@ class DatasetService
         });
     }
 
+    /** Ambil data_records khusus untuk satu dataset_id (hindari unserialize seluruh tabel). */
+    public static function recordsForDataset(string $datasetId): array
+    {
+        return DB::table('data_records')
+            ->leftJoin('regions', 'regions.code', '=', 'data_records.region_code')
+            ->leftJoin('categories', 'categories.id', '=', 'data_records.category_id')
+            ->where('data_records.dataset_id', $datasetId)
+            ->select(
+                'data_records.*',
+                'regions.name as region_name_join',
+                'categories.code as category_code_join',
+                'categories.name as category_name_join'
+            )
+            ->orderBy('data_records.year')
+            ->orderBy('data_records.id')
+            ->get()
+            ->map(fn ($r) => (array) $r)
+            ->all();
+    }
+
     /** Seluruh data_records terindeks per dataset_id (sudah join nama wilayah & kode kategori). */
     public static function recordsByDataset(): array
     {
@@ -421,13 +441,13 @@ class DatasetService
             if (! $found) {
                 return null;
             }
-            $recordsBy = self::recordsByDataset();
+            $records = self::recordsForDataset((string) $found['id']);
             $quality = null;
             if (! empty($found['indicator_id'])) {
                 $quality = self::qualityMap()[(string) $found['indicator_id']] ?? null;
             }
 
-            return self::mapLiveRow($found, $recordsBy[$found['id']] ?? [], $quality);
+            return self::mapLiveRow($found, $records, $quality);
         });
     }
 
@@ -550,19 +570,63 @@ class DatasetService
         });
     }
 
+    /** Daftar ringkas dataset unggulan (ter-cache). */
+    public static function getFeaturedSummary(): array
+    {
+        return Cache::remember('datasets.featured_summary.v3', self::TTL, function () {
+            return DB::table('datasets')
+                ->where('is_featured', true)
+                ->select('id', 'slug', 'title')
+                ->get()
+                ->map(fn ($r) => (array) $r)
+                ->all();
+        });
+    }
+
     /** Katalog ringan (tanpa records) — hanya dataset yang punya record. */
     public static function getDatasetsForCatalog(array $filters = []): array
+    {
+        $all = Cache::remember('datasets.catalog.v3', self::TTL, function () {
+            return array_values(array_filter(
+                self::buildSummaryRows(),
+                fn ($d) => ($d['records_count'] ?? 0) > 0
+            ));
+        });
+
+        return self::filterDatasets($all, $filters);
+    }
+
+    /** Ringkasan seluruh dataset non-arsip (termasuk metadata-only) tanpa memuat raw records. */
+    public static function getDatasetsForSummary(array $filters = []): array
+    {
+        $all = Cache::remember('datasets.summary.v3', self::TTL, fn () => self::buildSummaryRows());
+
+        return self::filterDatasets($all, $filters);
+    }
+
+    private static function buildSummaryRows(): array
     {
         $metaRows = self::metaRows();
         $stats = self::catalogStats();
         $qualityMap = self::qualityMap();
 
+        $regionCounts = [];
+        try {
+            $rcRows = DB::table('data_records')
+                ->select('dataset_id', DB::raw('count(distinct region_code) as region_count'))
+                ->groupBy('dataset_id')
+                ->get();
+            foreach ($rcRows as $row) {
+                $regionCounts[(string) $row->dataset_id] = (int) $row->region_count;
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         $result = [];
         foreach ($metaRows as $m) {
             $stat = $stats[(string) $m['id']] ?? null;
-            if (! $stat || $stat['records_count'] === 0) {
-                continue;
-            }
+            $recordsCount = $stat ? (int) $stat['records_count'] : 0;
             $latestValue = $stat['latest_value'] ?? 0.0;
             $prevValue = $stat['previous_value'] ?? null;
             $deltaYoY = ($prevValue !== null && $prevValue != 0.0)
@@ -613,12 +677,14 @@ class DatasetService
                 'insight' => $m['narasi_aktif']
                     ? ['headline' => $m['narasi_aktif']['headline'] ?? '', 'narrative_body' => $m['narasi_aktif']['narrative_body'] ?? '']
                     : ($m['insight'] ?? null),
+                'resources' => $m['dataset_resources'] ?? [],
                 'records' => [],
-                'coverage_years' => count($stat['coverage_years']) ? $stat['coverage_years'] : [],
-                'has_spatial' => $stat['has_spatial'],
-                'records_count' => $stat['records_count'],
-                'has_provisional' => $stat['provisional_count'] > 0,
-                'latestRecord' => $stat['latest_year']
+                'coverage_years' => ($stat && count($stat['coverage_years'])) ? $stat['coverage_years'] : [],
+                'has_spatial' => $stat ? (bool) $stat['has_spatial'] : false,
+                'records_count' => $recordsCount,
+                'region_count' => $regionCounts[(string) $m['id']] ?? 0,
+                'has_provisional' => $stat ? ($stat['provisional_count'] > 0) : false,
+                'latestRecord' => ($stat && $stat['latest_year'])
                     ? [
                         'id' => 'catalog-'.$m['id'],
                         'dataset_id' => (string) $m['id'],
@@ -635,7 +701,7 @@ class DatasetService
             $result[] = $d;
         }
 
-        return self::filterDatasets($result, $filters);
+        return $result;
     }
 
     public static function getDatasetsForSearch(): array
@@ -666,8 +732,10 @@ class DatasetService
 
     public static function dataStatus(array $dataset): string
     {
-        $records = $dataset['records'] ?? [];
-        if (count($records) === 0) {
+        $recordCount = isset($dataset['records_count'])
+            ? (int) $dataset['records_count']
+            : count($dataset['records'] ?? []);
+        if ($recordCount === 0) {
             return 'metadata_only';
         }
         if (! empty($dataset['data_status'])) {

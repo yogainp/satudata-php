@@ -29,7 +29,7 @@ class CkanController extends Controller
             }
         }
 
-        $all = DatasetService::getDatasets(['query' => $q, 'orgSlug' => $orgSlug, 'topicSlug' => $topicSlug]);
+        $all = DatasetService::getDatasetsForSummary(['query' => $q, 'orgSlug' => $orgSlug, 'topicSlug' => $topicSlug]);
         $paginated = array_slice($all, $start, $rows);
         $packages = array_map(fn ($d) => CkanTransformer::transformToCKANPackage($d, $baseUrl), $paginated);
 
@@ -43,7 +43,10 @@ class CkanController extends Controller
                 'results' => $packages,
                 'search_facets' => new \stdClass,
             ],
-        ], 200, ['Access-Control-Allow-Origin' => '*']);
+        ], 200, [
+            'Access-Control-Allow-Origin' => '*',
+            'Cache-Control' => 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+        ]);
     }
 
     private function resolveDataset(string $idOrSlug): ?array

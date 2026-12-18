@@ -78,20 +78,36 @@ class CkanTransformer
         return $resources;
     }
 
-    private static function computeCoverage(array $records): array
+    private static function computeCoverage(array $dataset): array
     {
+        $records = $dataset['records'] ?? [];
         $recordCount = count($records);
-        if ($recordCount === 0) {
+        if ($recordCount > 0) {
+            $years = array_map(fn ($r) => (int) $r['year'], $records);
+            $minYear = min($years);
+            $maxYear = max($years);
+            $temporal = $minYear === $maxYear ? (string) $minYear : $minYear.'-'.$maxYear;
+            $regionCount = count(array_unique(array_map(fn ($r) => $r['region_code'], $records)));
+            $spatial = $regionCount === 1 ? '1 wilayah' : $regionCount.' wilayah';
+
+            return ['temporal' => $temporal, 'spatial' => $spatial, 'recordCount' => $recordCount];
+        }
+
+        $summaryCount = (int) ($dataset['records_count'] ?? 0);
+        if ($summaryCount === 0) {
             return ['temporal' => '', 'spatial' => '', 'recordCount' => 0];
         }
-        $years = array_map(fn ($r) => (int) $r['year'], $records);
-        $minYear = min($years);
-        $maxYear = max($years);
-        $temporal = $minYear === $maxYear ? (string) $minYear : $minYear.'-'.$maxYear;
-        $regionCount = count(array_unique(array_map(fn ($r) => $r['region_code'], $records)));
-        $spatial = $regionCount === 1 ? '1 wilayah' : $regionCount.' wilayah';
+        $years = array_map('intval', $dataset['coverage_years'] ?? []);
+        $temporal = '';
+        if (count($years) > 0) {
+            $minYear = min($years);
+            $maxYear = max($years);
+            $temporal = $minYear === $maxYear ? (string) $minYear : $minYear.'-'.$maxYear;
+        }
+        $regionCount = (int) ($dataset['region_count'] ?? 0);
+        $spatial = $regionCount === 0 ? '' : ($regionCount === 1 ? '1 wilayah' : $regionCount.' wilayah');
 
-        return ['temporal' => $temporal, 'spatial' => $spatial, 'recordCount' => $recordCount];
+        return ['temporal' => $temporal, 'spatial' => $spatial, 'recordCount' => $summaryCount];
     }
 
     public static function transformToCKANPackage(array $dataset, ?string $baseUrl = null): array
@@ -99,8 +115,7 @@ class CkanTransformer
         $baseUrl ??= (string) config('portal.ckanBaseUrl');
         $created = self::toIso($dataset['created_at'] ?? null) ?? self::toIso($dataset['updated_at'] ?? null) ?? now()->toIso8601ZuluString();
         $modified = self::toIso($dataset['updated_at'] ?? null) ?? $created;
-        $records = $dataset['records'] ?? [];
-        ['temporal' => $temporal, 'spatial' => $spatial, 'recordCount' => $recordCount] = self::computeCoverage($records);
+        ['temporal' => $temporal, 'spatial' => $spatial, 'recordCount' => $recordCount] = self::computeCoverage($dataset);
         $isMetadataOnly = $recordCount === 0;
         $dataStatus = $isMetadataOnly ? 'metadata_only' : DatasetService::dataStatus($dataset);
         $nature = $dataset['nature'] ?? ($isMetadataOnly ? 'METADATA_ONLY' : 'STATISTICAL_TIMESERIES');

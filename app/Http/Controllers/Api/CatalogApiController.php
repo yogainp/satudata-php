@@ -214,9 +214,11 @@ class CatalogApiController extends Controller
         }
 
         try {
-            $data = DB::table('topics')->orderBy('name')->get();
+            $data = DatasetService::getTopics();
 
-            return response()->json(['status' => 'success', 'data' => $data]);
+            return response()->json(['status' => 'success', 'data' => $data], 200, [
+                'Cache-Control' => 'public, max-age=300, s-maxage=600, stale-while-revalidate=600',
+            ]);
         } catch (\Throwable $e) {
             report($e);
 
@@ -228,14 +230,18 @@ class CatalogApiController extends Controller
     {
         $orgs = DatasetService::getOrganizations();
 
-        return response()->json(['status' => 'success', 'total' => count($orgs), 'data' => $orgs]);
+        return response()->json(['status' => 'success', 'total' => count($orgs), 'data' => $orgs], 200, [
+            'Cache-Control' => 'public, max-age=300, s-maxage=600, stale-while-revalidate=600',
+        ]);
     }
 
     public function regions()
     {
         $regions = DatasetService::getRegions();
 
-        return response()->json(['status' => 'success', 'total' => count($regions), 'data' => $regions]);
+        return response()->json(['status' => 'success', 'total' => count($regions), 'data' => $regions], 200, [
+            'Cache-Control' => 'public, max-age=3600, s-maxage=3600',
+        ]);
     }
 
     public function geojson()

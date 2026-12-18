@@ -14,7 +14,7 @@ class DatasetApiController extends Controller
 {
     public function index(Request $request)
     {
-        $datasets = DatasetService::getDatasets([
+        $datasets = DatasetService::getDatasetsForSummary([
             'query' => $request->query('q') ?: null,
             'topicSlug' => $request->query('topic') ?: null,
             'frequency' => $request->query('frequency') ?: null,
@@ -39,6 +39,9 @@ class DatasetApiController extends Controller
                 'aggregation_method' => $d['aggregation_method'] ?? null,
                 'api_url' => '/api/v1/datasets/'.$d['slug'],
             ], $datasets),
+        ], 200, [
+            'Cache-Control' => 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+            'Access-Control-Allow-Origin' => '*',
         ]);
     }
 
@@ -66,6 +69,9 @@ class DatasetApiController extends Controller
                 'insight' => $dataset['insight'],
                 'records' => $dataset['records'],
             ],
+        ], 200, [
+            'Cache-Control' => 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+            'Access-Control-Allow-Origin' => '*',
         ]);
     }
 
@@ -147,9 +153,12 @@ class DatasetApiController extends Controller
 
     public function featuredIndex()
     {
-        $rows = DB::table('datasets')->where('is_featured', true)->select('id', 'slug', 'title')->get();
-
-        return response()->json(['status' => 'success', 'data' => $rows]);
+        return response()->json([
+            'status' => 'success',
+            'data' => DatasetService::getFeaturedSummary(),
+        ], 200, [
+            'Cache-Control' => 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+        ]);
     }
 
     public function featuredStore(Request $request)

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\DatasetService;
 use App\Services\SpatialService;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class RegionProfileController extends Controller
 {
@@ -12,19 +14,21 @@ class RegionProfileController extends Controller
     {
         $provinceCode = (string) config('portal.provinceCode', '6100');
         $regions = DatasetService::getRegions();
-        $recordsByDataset = DatasetService::recordsByDataset();
 
-        $indicatorCountByRegion = [];
-        foreach ($recordsByDataset as $datasetId => $records) {
-            $seen = [];
-            foreach ($records as $r) {
-                $rc = (string) ($r['region_code'] ?? '');
-                if ($rc !== '' && ! isset($seen[$rc])) {
-                    $seen[$rc] = true;
-                    $indicatorCountByRegion[$rc] = ($indicatorCountByRegion[$rc] ?? 0) + 1;
+        $indicatorCountByRegion = Cache::remember('regions.indicator_counts.v3', 3600, function () {
+            $counts = [];
+            foreach (DB::table('data_records')
+                ->select('region_code', DB::raw('count(distinct dataset_id) as cnt'))
+                ->groupBy('region_code')
+                ->get() as $row) {
+                $rc = (string) ($row->region_code ?? '');
+                if ($rc !== '') {
+                    $counts[$rc] = (int) $row->cnt;
                 }
             }
-        }
+
+            return $counts;
+        });
 
         $kabKota = [];
         foreach ($regions as $reg) {
@@ -124,116 +128,138 @@ class RegionProfileController extends Controller
             return null;
         }
 
-        $metaRows = DatasetService::metaRows();
-        $recordsByDataset = DatasetService::recordsByDataset();
-        $qualityMap = DatasetService::qualityMap();
+        return Cache::remember('regions.profile.v3.'.$code, 3600, function () use ($code, $provinceCode, $region, $kabKota) {
+            $metaRows = DatasetService::metaRows();
+            $qualityMap = DatasetService::qualityMap();
 
-        $indicators = [];
-        $topicsMap = [];
-        $superiorCount = 0;
-        $comparedCount = 0;
-        $maxYearOverall = null;
+            $targetRegions = array_values(array_unique([$code, $provinceCode]));
+            $rawRecords = DB::table('data_records')
+                ->leftJoin('categories', 'categories.id', '=', 'data_records.category_id')
+                ->whereIn('data_records.region_code', $targetRegions)
+                ->select(
+                    'data_records.dataset_id',
+                    'data_records.region_code',
+                    'data_records.year',
+                    'data_records.value',
+                    'data_records.status',
+                    'categories.code as category_code_join'
+                )
+                ->orderBy('data_records.year')
+                ->orderBy('data_records.id')
+                ->get();
 
-        foreach ($metaRows as $d) {
-            $records = $recordsByDataset[$d['id']] ?? [];
-            if (count($records) === 0) {
-                continue;
+            $recordsByDataset = [];
+            foreach ($rawRecords as $r) {
+                $recordsByDataset[(string) $r->dataset_id][] = (array) $r;
             }
 
-            $defaultCatCode = ! empty($d['categories'][0]['code']) ? (string) $d['categories'][0]['code'] : null;
+            $indicators = [];
+            $topicsMap = [];
+            $superiorCount = 0;
+            $comparedCount = 0;
+            $maxYearOverall = null;
 
-            $regByYear = [];
-            $provByYear = [];
-            foreach ($records as $r) {
-                if (! empty($d['has_categories']) && $defaultCatCode !== null) {
-                    $rcat = (string) ($r['category_code_join'] ?? $r['category_code'] ?? '');
-                    if ($rcat !== '' && $rcat !== $defaultCatCode) {
-                        continue;
+            foreach ($metaRows as $d) {
+                $records = $recordsByDataset[(string) $d['id']] ?? [];
+                if (count($records) === 0) {
+                    continue;
+                }
+
+                $defaultCatCode = ! empty($d['categories'][0]['code']) ? (string) $d['categories'][0]['code'] : null;
+
+                $regByYear = [];
+                $provByYear = [];
+                foreach ($records as $r) {
+                    if (! empty($d['has_categories']) && $defaultCatCode !== null) {
+                        $rcat = (string) ($r['category_code_join'] ?? $r['category_code'] ?? '');
+                        if ($rcat !== '' && $rcat !== $defaultCatCode) {
+                            continue;
+                        }
+                    }
+                    $yr = (int) $r['year'];
+                    $val = (float) $r['value'];
+                    if ((string) $r['region_code'] === $code) {
+                        $regByYear[$yr] = ['value' => $val, 'status' => $r['status'] ?? 'final'];
+                    } elseif ((string) $r['region_code'] === $provinceCode) {
+                        $provByYear[$yr] = $val;
                     }
                 }
-                $yr = (int) $r['year'];
-                $val = (float) $r['value'];
-                if ((string) $r['region_code'] === $code) {
-                    $regByYear[$yr] = ['value' => $val, 'status' => $r['status'] ?? 'final'];
-                } elseif ((string) $r['region_code'] === $provinceCode) {
-                    $provByYear[$yr] = $val;
+
+                if (count($regByYear) === 0) {
+                    continue;
                 }
-            }
 
-            if (count($regByYear) === 0) {
-                continue;
-            }
+                ksort($regByYear);
+                $years = array_keys($regByYear);
+                $latestYear = end($years);
+                $latestVal = $regByYear[$latestYear]['value'];
+                $latestStatus = $regByYear[$latestYear]['status'];
+                $prevYear = count($years) >= 2 ? $years[count($years) - 2] : null;
+                $prevVal = $prevYear !== null ? $regByYear[$prevYear]['value'] : null;
+                $deltaYoY = ($prevVal !== null && $prevVal != 0.0) ? (($latestVal - $prevVal) / abs($prevVal)) * 100 : null;
 
-            ksort($regByYear);
-            $years = array_keys($regByYear);
-            $latestYear = end($years);
-            $latestVal = $regByYear[$latestYear]['value'];
-            $latestStatus = $regByYear[$latestYear]['status'];
-            $prevYear = count($years) >= 2 ? $years[count($years) - 2] : null;
-            $prevVal = $prevYear !== null ? $regByYear[$prevYear]['value'] : null;
-            $deltaYoY = ($prevVal !== null && $prevVal != 0.0) ? (($latestVal - $prevVal) / abs($prevVal)) * 100 : null;
-
-            if ($maxYearOverall === null || $latestYear > $maxYearOverall) {
-                $maxYearOverall = $latestYear;
-            }
-
-            $provVal = $provByYear[$latestYear] ?? null;
-            $diffPct = ($provVal !== null && $provVal != 0.0) ? (($latestVal - $provVal) / abs($provVal)) * 100 : null;
-
-            $polarity = (string) ($d['polarity'] ?? 'positive');
-            $isSuperior = null;
-            if ($provVal !== null && $code !== $provinceCode) {
-                $comparedCount++;
-                if ($polarity === 'negative') {
-                    $isSuperior = $latestVal <= $provVal;
-                } elseif ($polarity === 'positive') {
-                    $isSuperior = $latestVal >= $provVal;
+                if ($maxYearOverall === null || $latestYear > $maxYearOverall) {
+                    $maxYearOverall = $latestYear;
                 }
-                if ($isSuperior === true) {
-                    $superiorCount++;
+
+                $provVal = $provByYear[$latestYear] ?? null;
+                $diffPct = ($provVal !== null && $provVal != 0.0) ? (($latestVal - $provVal) / abs($provVal)) * 100 : null;
+
+                $polarity = (string) ($d['polarity'] ?? 'positive');
+                $isSuperior = null;
+                if ($provVal !== null && $code !== $provinceCode) {
+                    $comparedCount++;
+                    if ($polarity === 'negative') {
+                        $isSuperior = $latestVal <= $provVal;
+                    } elseif ($polarity === 'positive') {
+                        $isSuperior = $latestVal >= $provVal;
+                    }
+                    if ($isSuperior === true) {
+                        $superiorCount++;
+                    }
                 }
+
+                $topicSlug = (string) ($d['topic']['slug'] ?? 'umum');
+                $topicName = (string) ($d['topic']['name'] ?? 'Umum');
+                $topicsMap[$topicSlug] = $topicName;
+
+                $quality = ! empty($d['indicator_id']) ? ($qualityMap[(string) $d['indicator_id']] ?? null) : null;
+
+                $indicators[] = [
+                    'slug' => $d['slug'],
+                    'title' => $d['title'],
+                    'unit' => $d['unit'] ?? '-',
+                    'polarity' => $polarity,
+                    'topic_slug' => $topicSlug,
+                    'topic_name' => $topicName,
+                    'org_name' => $d['organization']['name'] ?? '-',
+                    'latest_year' => $latestYear,
+                    'latest_value' => $latestVal,
+                    'is_provisional' => $latestStatus !== 'final',
+                    'delta_yoy' => $deltaYoY,
+                    'prov_value' => $provVal,
+                    'diff_pct' => $diffPct,
+                    'is_superior' => $isSuperior,
+                    'quality_tier' => $quality['tier'] ?? null,
+                    'year_span' => count($years),
+                ];
             }
 
-            $topicSlug = (string) ($d['topic']['slug'] ?? 'umum');
-            $topicName = (string) ($d['topic']['name'] ?? 'Umum');
-            $topicsMap[$topicSlug] = $topicName;
+            usort($indicators, fn ($a, $b) => strcmp($a['topic_name'].$a['title'], $b['topic_name'].$b['title']));
+            asort($topicsMap);
 
-            $quality = ! empty($d['indicator_id']) ? ($qualityMap[(string) $d['indicator_id']] ?? null) : null;
-
-            $indicators[] = [
-                'slug' => $d['slug'],
-                'title' => $d['title'],
-                'unit' => $d['unit'] ?? '-',
-                'polarity' => $polarity,
-                'topic_slug' => $topicSlug,
-                'topic_name' => $topicName,
-                'org_name' => $d['organization']['name'] ?? '-',
-                'latest_year' => $latestYear,
-                'latest_value' => $latestVal,
-                'is_provisional' => $latestStatus !== 'final',
-                'delta_yoy' => $deltaYoY,
-                'prov_value' => $provVal,
-                'diff_pct' => $diffPct,
-                'is_superior' => $isSuperior,
-                'quality_tier' => $quality['tier'] ?? null,
-                'year_span' => count($years),
+            return [
+                'region' => $region,
+                'allRegions' => $kabKota,
+                'indicators' => $indicators,
+                'topics' => $topicsMap,
+                'stats' => [
+                    'totalIndicators' => count($indicators),
+                    'superiorCount' => $superiorCount,
+                    'comparedCount' => $comparedCount,
+                    'latestYear' => $maxYearOverall,
+                ],
             ];
-        }
-
-        usort($indicators, fn ($a, $b) => strcmp($a['topic_name'].$a['title'], $b['topic_name'].$b['title']));
-        asort($topicsMap);
-
-        return [
-            'region' => $region,
-            'allRegions' => $kabKota,
-            'indicators' => $indicators,
-            'topics' => $topicsMap,
-            'stats' => [
-                'totalIndicators' => count($indicators),
-                'superiorCount' => $superiorCount,
-                'comparedCount' => $comparedCount,
-                'latestYear' => $maxYearOverall,
-            ],
-        ];
+        });
     }
 }

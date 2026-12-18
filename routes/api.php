@@ -28,34 +28,39 @@ Route::prefix('v1')->group(function () {
     Route::get('/release-calendar/export', [ReleaseCalendarApiController::class, 'export']);
     Route::get('/release-calendar/{id}', [ReleaseCalendarApiController::class, 'show']);
 
-    // Publik — narasi, permintaan data & proxy dokumen
-    Route::post('/narrative/generate', [AdminApiController::class, 'narrativeGenerate']);
-    Route::post('/data-requests', [DataRequestApiController::class, 'store'])->middleware('throttle:20,1');
+    // Publik — proxy dokumen (stateless)
     Route::get('/pdf-proxy', [AdminApiController::class, 'pdfProxy']);
 
-    // Auth pengelola
-    Route::post('/auth/login', [AdminApiController::class, 'login']);
-    Route::post('/auth/logout', [AdminApiController::class, 'logout']);
-    Route::get('/auth/me', [AdminApiController::class, 'me']);
+    // Rute stateful (membutuhkan sesi / CSRF)
+    Route::middleware('api.stateful')->group(function () {
+        // Publik — narasi & permintaan data
+        Route::post('/narrative/generate', [AdminApiController::class, 'narrativeGenerate']);
+        Route::post('/data-requests', [DataRequestApiController::class, 'store'])->middleware('throttle:20,1');
 
-    // Admin (wajib sesi)
-    Route::middleware('admin.auth')->group(function () {
-        Route::post('/datasets/featured', [DatasetApiController::class, 'featuredStore']);
-        Route::post('/topics', [CatalogApiController::class, 'topics']);
-        Route::get('/import-logs', [AdminApiController::class, 'importLogs']);
-        Route::post('/ingestion', [AdminApiController::class, 'ingestion']);
-        Route::get('/narrative/versions', [AdminApiController::class, 'narrativeVersionsIndex']);
-        Route::post('/narrative/versions', [AdminApiController::class, 'narrativeVersionsStore']);
-        Route::post('/narrative/versions/{id}', [AdminApiController::class, 'narrativeVersionsTransition']);
+        // Auth pengelola
+        Route::post('/auth/login', [AdminApiController::class, 'login']);
+        Route::post('/auth/logout', [AdminApiController::class, 'logout']);
+        Route::get('/auth/me', [AdminApiController::class, 'me']);
 
-        // CRUD Tabel Statistik / Dataset, Desain Tampilan, Template Excel & Parser Unggahan
-        Route::post('/admin/datasets', [AdminDatasetApiController::class, 'store']);
-        Route::put('/admin/datasets/{id}', [AdminDatasetApiController::class, 'update']);
-        Route::get('/admin/datasets/{id}/records', [AdminDatasetApiController::class, 'records']);
-        Route::get('/admin/datasets/{id}/template', [AdminDatasetApiController::class, 'templateXlsx']);
-        Route::post('/admin/ingestion/parse-file', [AdminDatasetApiController::class, 'parseFile']);
-        Route::get('/admin/data-requests', [DataRequestApiController::class, 'index']);
-        Route::patch('/admin/data-requests/{id}', [DataRequestApiController::class, 'update']);
+        // Admin (wajib sesi)
+        Route::middleware('admin.auth')->group(function () {
+            Route::post('/datasets/featured', [DatasetApiController::class, 'featuredStore']);
+            Route::post('/topics', [CatalogApiController::class, 'topics']);
+            Route::get('/import-logs', [AdminApiController::class, 'importLogs']);
+            Route::post('/ingestion', [AdminApiController::class, 'ingestion']);
+            Route::get('/narrative/versions', [AdminApiController::class, 'narrativeVersionsIndex']);
+            Route::post('/narrative/versions', [AdminApiController::class, 'narrativeVersionsStore']);
+            Route::post('/narrative/versions/{id}', [AdminApiController::class, 'narrativeVersionsTransition']);
+
+            // CRUD Tabel Statistik / Dataset, Desain Tampilan, Template Excel & Parser Unggahan
+            Route::post('/admin/datasets', [AdminDatasetApiController::class, 'store']);
+            Route::put('/admin/datasets/{id}', [AdminDatasetApiController::class, 'update']);
+            Route::get('/admin/datasets/{id}/records', [AdminDatasetApiController::class, 'records']);
+            Route::get('/admin/datasets/{id}/template', [AdminDatasetApiController::class, 'templateXlsx']);
+            Route::post('/admin/ingestion/parse-file', [AdminDatasetApiController::class, 'parseFile']);
+            Route::get('/admin/data-requests', [DataRequestApiController::class, 'index']);
+            Route::patch('/admin/data-requests/{id}', [DataRequestApiController::class, 'update']);
+        });
     });
 });
 
