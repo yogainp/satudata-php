@@ -173,8 +173,11 @@ class AuthService
         }
         if ($officer['role'] === 'admin_opd') {
             $own = mb_strtolower((string) ($officer['organization_slug'] ?? ''));
+            if ($own === 'all' || $own === '*') {
+                return true;
+            }
 
-            return $own === $datasetOrgSlug || str_contains($datasetOrgSlug, $own) || str_contains($own, $datasetOrgSlug);
+            return $own !== '' && ($own === $datasetOrgSlug || str_contains($datasetOrgSlug, $own) || str_contains($own, $datasetOrgSlug));
         }
 
         return false;

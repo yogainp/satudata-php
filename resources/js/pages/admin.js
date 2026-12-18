@@ -47,11 +47,13 @@ Alpine.data('adminDatasets', () => ({
         this.officer = cfg.officer || null;
         if (this.officer?.role === 'admin_opd' && this.officer.organization_slug) {
             const own = String(this.officer.organization_slug).toLowerCase();
-            const match = this.organizations.find((o) => {
-                const s = String(o.slug || '').toLowerCase();
-                return s === own || s.includes(own) || own.includes(s);
-            });
-            if (match) this.selectedOrg = match.slug;
+            if (own !== 'all' && own !== '*') {
+                const match = this.organizations.find((o) => {
+                    const s = String(o.slug || '').toLowerCase();
+                    return s === own || s.includes(own) || own.includes(s);
+                });
+                if (match) this.selectedOrg = match.slug;
+            }
         }
     },
     defaultPresentation() {
@@ -287,7 +289,8 @@ Alpine.data('adminIngestion', () => ({
         this.datasets = cfg.datasets || [];
         this.regions = cfg.regions || [];
         this.officer = cfg.officer || null;
-        this.onlyOwnOrg = this.officer?.role === 'admin_opd';
+        const ownSlug = String(this.officer?.organization_slug || '').toLowerCase();
+        this.onlyOwnOrg = this.officer?.role === 'admin_opd' && ownSlug !== '' && ownSlug !== 'all' && ownSlug !== '*';
         const preselect = cfg.preselect || '';
         const foundPre = preselect ? this.datasets.find((d) => d.slug === preselect || d.id === preselect) : null;
         if (foundPre) {
@@ -317,7 +320,7 @@ Alpine.data('adminIngestion', () => ({
         const q = this.datasetSearch.trim().toLowerCase();
         const own = String(this.officer?.organization_slug || '').toLowerCase();
         return this.datasets.filter((d) => {
-            if (this.onlyOwnOrg && own) {
+            if (this.onlyOwnOrg && own && own !== 'all' && own !== '*') {
                 const s = String(d.organization?.slug || '').toLowerCase();
                 if (!(s === own || s.includes(own) || own.includes(s))) return false;
             }
@@ -430,7 +433,8 @@ Alpine.data('adminIngestion', () => ({
         if (role === 'koordinator_bapperida') return orgSlug.includes('bapperida') || orgSlug.includes('bappeda') || orgSlug.includes('perencanaan');
         if (role === 'admin_opd') {
             const own = String(this.officer.organization_slug || '').toLowerCase();
-            return own === orgSlug || orgSlug.includes(own) || own.includes(orgSlug);
+            if (own === 'all' || own === '*') return true;
+            return own !== '' && (own === orgSlug || orgSlug.includes(own) || own.includes(orgSlug));
         }
         return false;
     },

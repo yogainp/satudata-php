@@ -12,6 +12,7 @@
     ];
     $activeTabDef = collect($tabs)->firstWhere('id', $currentTab) ?? $tabs[0];
     $roleBadge = match ($officer['role'] ?? '') {
+        'superadmin' => ['label' => 'Superadmin', 'class' => 'bg-purple-100 text-purple-800'],
         'walidata_diskominfo' => ['label' => 'Walidata & TIK', 'class' => 'bg-emerald-100 text-emerald-800'],
         'koordinator_bapperida' => ['label' => 'Bapperida & Makro', 'class' => 'bg-indigo-100 text-indigo-800'],
         'pembina_bps' => ['label' => 'Pembina BPS', 'class' => 'bg-amber-100 text-amber-800'],

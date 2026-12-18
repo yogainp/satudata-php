@@ -160,7 +160,13 @@ class AdminApiController extends Controller
             ], 422);
         }
 
-        $roleLabel = $officer['role'] === 'walidata_diskominfo' ? 'Walidata Diskominfo' : ($officer['organization_slug'] ?: 'Admin OPD');
+        $roleLabel = match ($officer['role']) {
+            'superadmin' => 'Superadmin',
+            'walidata_diskominfo' => 'Walidata Diskominfo',
+            default => in_array(mb_strtolower((string) ($officer['organization_slug'] ?? '')), ['all', '*'], true)
+                ? 'Operator Semua OPD'
+                : ($officer['organization_slug'] ?: 'Admin OPD'),
+        };
         $uploaderTag = $officer['name'].($officer['nip'] ? ' [NIP: '.$officer['nip'].']' : '').' ('.$roleLabel.')';
 
         try {

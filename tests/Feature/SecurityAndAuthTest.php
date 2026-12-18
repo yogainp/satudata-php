@@ -110,10 +110,16 @@ class SecurityAndAuthTest extends TestCase
 
     public function test_rbac_rules_match_role_boundaries(): void
     {
+        $superadmin = ['role' => 'superadmin', 'organization_slug' => 'all'];
         $walidata = ['role' => 'walidata_diskominfo', 'organization_slug' => 'diskominfo'];
         $bapperida = ['role' => 'koordinator_bapperida', 'organization_slug' => 'bapperida'];
         $opd = ['role' => 'admin_opd', 'organization_slug' => 'dinas-kesehatan'];
+        $opdAll = ['role' => 'admin_opd', 'organization_slug' => 'all'];
         $bps = ['role' => 'pembina_bps', 'organization_slug' => 'bps-kalbar'];
+
+        $this->assertTrue(AuthService::canIngest($superadmin, 'dinas-kesehatan'));
+        $this->assertTrue(AuthService::canCurate($superadmin));
+        $this->assertTrue(AuthService::canManageTopic($superadmin));
 
         $this->assertTrue(AuthService::canIngest($walidata, 'dinas-kesehatan'));
         $this->assertTrue(AuthService::canCurate($walidata));
@@ -126,6 +132,10 @@ class SecurityAndAuthTest extends TestCase
         $this->assertTrue(AuthService::canIngest($opd, 'dinas-kesehatan-kalbar'));
         $this->assertFalse(AuthService::canIngest($opd, 'dinas-pendidikan'));
         $this->assertFalse(AuthService::canCurate($opd));
+
+        $this->assertTrue(AuthService::canIngest($opdAll, 'dinas-kesehatan-kalbar'));
+        $this->assertTrue(AuthService::canIngest($opdAll, 'dinas-pendidikan'));
+        $this->assertFalse(AuthService::canCurate($opdAll));
 
         $this->assertFalse(AuthService::canIngest($bps, 'bps-kalbar'));
         $this->assertFalse(AuthService::canCurate($bps));
