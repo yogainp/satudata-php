@@ -65,7 +65,7 @@ Alpine.data('analyticsStory', () => ({
                 },
             },
             legend: { type: 'scroll', data: series.map((s) => s.name), bottom: 0, textStyle: { color: '#475569', fontSize: 11 } },
-            grid: { left: '3%', right: '4%', bottom: '14%', top: '8%', containLabel: true },
+            grid: { left: '3%', right: '4%', bottom: '14%', top: '8%', outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
             xAxis: { type: 'category', data: years.map(String), axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 11 } },
             yAxis: { type: 'value', scale: true, boundaryGap: ['5%', '5%'], name: unit, nameTextStyle: { color: '#64748b', fontSize: 11 }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b', fontSize: 11, formatter: (v) => window.fmtNumber(v, 2) } },
             dataZoom: [{ type: 'inside', start: 0, end: 100 }],
@@ -322,7 +322,7 @@ Alpine.data('crossExplorer', () => ({
                         `<div style="font-size:11px;">${window.escapeHtml(this.indY?.title)}: <strong>${window.fmtNumber(d.value[1], 2)} ${window.escapeHtml(uy)}</strong></div>`;
                 },
             },
-            grid: { left: '6%', right: '8%', top: '10%', bottom: '12%', containLabel: true },
+            grid: { left: '6%', right: '8%', top: '10%', bottom: '12%', outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
             xAxis: { type: 'value', scale: true, name: `${this.indX?.title || 'X'} (${ux})`, nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: '#065f46', fontSize: 11, fontWeight: 'bold' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             yAxis: { type: 'value', scale: true, name: `${this.indY?.title || 'Y'} (${uy})`, nameTextStyle: { color: '#1e40af', fontSize: 11, fontWeight: 'bold' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
             series: [{
@@ -352,7 +352,7 @@ Alpine.data('crossExplorer', () => ({
         window.renderChart(el, {
             tooltip: { trigger: 'axis', confine: true },
             legend: { type: 'scroll', bottom: 0, textStyle: { fontSize: 11, color: '#475569' } },
-            grid: { left: '5%', right: '5%', top: '12%', bottom: '15%', containLabel: true },
+            grid: { left: '5%', right: '5%', top: '12%', bottom: '15%', outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
             xAxis: { type: 'category', data: years.map(String) },
             yAxis: [
                 { type: 'value', scale: true, name: this.indX.unit, nameTextStyle: { color: '#059669', fontSize: 11, align: 'left' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
