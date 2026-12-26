@@ -202,7 +202,11 @@
 
             {{-- Table view --}}
             <div x-show="viewMode === 'table'" x-cloak class="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
-                <div class="overflow-x-auto">
+                <div class="sm:hidden flex items-center justify-between text-[11px] text-slate-500 px-4 py-2 bg-slate-50 border-b border-slate-200">
+                    <span>Geser tabel ke samping untuk melihat seluruh kolom</span>
+                    <span class="font-semibold text-emerald-700">→</span>
+                </div>
+                <div class="overflow-x-auto thin-scroll">
                     <table class="w-full text-left text-xs text-slate-600">
                         <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200">
                             <tr>

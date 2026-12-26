@@ -40,7 +40,6 @@ Alpine.data('analyticsStory', () => ({
         this.$watch('h2hIndex', () => this.$nextTick(() => this.renderH2HChart()));
         this.$watch('h2hRegionA', () => this.$nextTick(() => this.renderH2HChart()));
         this.$watch('h2hRegionB', () => this.$nextTick(() => this.renderH2HChart()));
-        window.addEventListener('resize', () => this.renderAllCharts());
 
         this.$nextTick(() => this.renderAllCharts());
     },
@@ -54,6 +53,7 @@ Alpine.data('analyticsStory', () => ({
         return {
             tooltip: {
                 trigger: 'axis',
+                confine: true,
                 axisPointer: { type: 'cross', crossStyle: { color: '#999' } },
                 formatter: (params) => {
                     if (!Array.isArray(params) || params.length === 0) return '';
@@ -64,7 +64,7 @@ Alpine.data('analyticsStory', () => ({
                     return html;
                 },
             },
-            legend: { data: series.map((s) => s.name), bottom: 0, textStyle: { color: '#475569', fontSize: 11 } },
+            legend: { type: 'scroll', data: series.map((s) => s.name), bottom: 0, textStyle: { color: '#475569', fontSize: 11 } },
             grid: { left: '3%', right: '4%', bottom: '14%', top: '8%', containLabel: true },
             xAxis: { type: 'category', data: years.map(String), axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 11 } },
             yAxis: { type: 'value', scale: true, boundaryGap: ['5%', '5%'], name: unit, nameTextStyle: { color: '#64748b', fontSize: 11 }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b', fontSize: 11, formatter: (v) => window.fmtNumber(v, 2) } },
@@ -314,6 +314,7 @@ Alpine.data('crossExplorer', () => ({
         window.renderChart(el, {
             tooltip: {
                 trigger: 'item',
+                confine: true,
                 formatter: (p) => {
                     const d = p.data;
                     return `<div style="font-size:12px;font-weight:700;margin-bottom:4px;">${window.escapeHtml(d.name)}</div>` +
@@ -349,13 +350,13 @@ Alpine.data('crossExplorer', () => ({
             return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
         };
         window.renderChart(el, {
-            tooltip: { trigger: 'axis' },
-            legend: { bottom: 0, textStyle: { fontSize: 11, color: '#475569' } },
+            tooltip: { trigger: 'axis', confine: true },
+            legend: { type: 'scroll', bottom: 0, textStyle: { fontSize: 11, color: '#475569' } },
             grid: { left: '5%', right: '5%', top: '12%', bottom: '15%', containLabel: true },
             xAxis: { type: 'category', data: years.map(String) },
             yAxis: [
-                { type: 'value', scale: true, name: this.indX.unit, nameTextStyle: { color: '#059669', fontSize: 11 }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
-                { type: 'value', scale: true, name: this.indY.unit, nameTextStyle: { color: '#2563eb', fontSize: 11 }, splitLine: { show: false } },
+                { type: 'value', scale: true, name: this.indX.unit, nameTextStyle: { color: '#059669', fontSize: 11, align: 'left' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+                { type: 'value', scale: true, name: this.indY.unit, nameTextStyle: { color: '#2563eb', fontSize: 11, align: 'right' }, splitLine: { show: false } },
             ],
             series: [
                 { name: this.indX.title, type: 'line', yAxisIndex: 0, smooth: true, itemStyle: { color: '#059669' }, lineStyle: { width: 3 }, data: years.map((yr) => getVal(this.indX, yr)) },

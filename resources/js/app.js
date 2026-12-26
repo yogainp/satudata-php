@@ -31,6 +31,10 @@ window.getChartInstance = function (el) {
 
 window.disposeChart = function (el) {
     if (!el) return;
+    if (el._chartResizeObserver) {
+        el._chartResizeObserver.disconnect();
+        delete el._chartResizeObserver;
+    }
     const chart = chartRegistry.get(el);
     if (chart) {
         chart.dispose();

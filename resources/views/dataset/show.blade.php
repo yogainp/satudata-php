@@ -237,8 +237,8 @@
                 <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-600"></i><span>Simpan Grafik (PNG)</span>
             </button>
         </div>
-        <div x-show="chartSubView === 'trend' || !hasCategories" class="w-full bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs" role="img" aria-label="Grafik tren {{ $dataset['unit'] }}">
-            <div id="detailTrendChart" style="width: 100%; height: 380px"></div>
+        <div x-show="chartSubView === 'trend' || !hasCategories" class="w-full bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/90 shadow-xs" role="img" aria-label="Grafik tren {{ $dataset['unit'] }}">
+            <div id="detailTrendChart" class="w-full h-[280px] sm:h-[380px]"></div>
         </div>
         <div x-show="hasCategories && chartSubView === 'composition'" x-cloak class="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -414,10 +414,10 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                     <button @click="showCapitals = !showCapitals" :class="showCapitals ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer" title="Tampilkan pin ibukota kabupaten/kota">📍 Ibu Kota</button>
-                    <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                        <span class="text-xs font-semibold text-slate-500 px-2">Tahun:</span>
+                    <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full thin-scroll">
+                        <span class="text-xs font-semibold text-slate-500 px-2 shrink-0">Tahun:</span>
                         <template x-for="y in availableKabYears" :key="y">
-                            <button @click="mapYear = y" :class="mapYear === y ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums transition cursor-pointer" x-text="y"></button>
+                            <button @click="mapYear = y" :class="mapYear === y ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums transition cursor-pointer shrink-0" x-text="y"></button>
                         </template>
                     </div>
                 </div>
@@ -427,7 +427,7 @@
                 <svg viewBox="20 15 640 590" class="w-full h-full max-h-[500px]" preserveAspectRatio="xMidYMid meet">
                     @foreach ($svgPaths as $r)
                         <g>
-                            <path d="{{ $r['d'] }}" :fill="mapFill('{{ $r['code'] }}')" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" class="transition-all duration-200 cursor-pointer hover:opacity-85" @mouseenter="enterRegion({{ js_json($r) }})" @mouseleave="mapHover = null"></path>
+                            <path d="{{ $r['d'] }}" :fill="mapFill('{{ $r['code'] }}')" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" class="transition-all duration-200 cursor-pointer hover:opacity-85" @mouseenter="enterRegion({ code: '{{ $r['code'] }}', name: {{ js_json($r['name']) }}, capitalCity: {{ js_json($r['capitalCity'] ?? '') }} })" @mouseleave="mapHover = null"></path>
                             <text x="{{ $r['labelX'] }}" y="{{ $r['labelY'] }}" text-anchor="middle" class="text-[10px] font-bold fill-slate-800 pointer-events-none select-none">{{ str_replace(['Kab. ', 'Kota '], '', $r['name']) }}</text>
                             <g x-show="showCapitals" x-cloak class="pointer-events-none">
                                 <circle cx="{{ $r['labelX'] }}" cy="{{ $r['labelY'] - 14 }}" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"></circle>
@@ -494,7 +494,7 @@
                 </template>
             </div>
             <div class="flex flex-wrap items-center gap-2 pt-1" x-show="compareRegions.length < 5">
-                <select x-model="compareAddCode" class="p-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-emerald-600">
+                <select x-model="compareAddCode" class="w-full sm:w-auto max-w-full p-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-emerald-600">
                     <option value="">+ Tambah wilayah untuk dibandingkan...</option>
                     <template x-for="r in distinctRegions.filter(r => !compareRegions.includes(r.code))" :key="r.code">
                         <option :value="r.code" x-text="r.code + ' - ' + r.name"></option>
@@ -507,12 +507,12 @@
             </div>
         </div>
         <div class="w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-2">
-            <div id="detailCompareChart" style="width: 100%; height: 340px"></div>
+            <div id="detailCompareChart" class="w-full h-[280px] sm:h-[340px]"></div>
         </div>
     </div>
 
     {{-- TAB 5: TABLE (BPS MATRIX + TIDY DATA) --}}
-    <div x-show="activeTab === 'table'" x-cloak class="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs space-y-6 animate-in">
+    <div x-show="activeTab === 'table'" x-cloak class="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-6 lg:p-8 shadow-xs space-y-5 sm:space-y-6 animate-in">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div class="flex items-center gap-2.5">
                 <div class="p-2 bg-emerald-100/70 text-emerald-800 rounded-xl"><i data-lucide="table" class="w-5 h-5 text-emerald-700"></i></div>
@@ -534,21 +534,21 @@
 
         {{-- SUB-VIEW A: BPS MATRIX TABLE --}}
         <div x-show="tableSubView === 'matrix'" class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/80 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/80 text-xs">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <div class="relative w-full sm:w-48">
                         <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400"></i>
-                        <input type="text" x-model="matrixSearch" placeholder="Cari wilayah / baris..." class="pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-600 w-48">
+                        <input type="text" x-model="matrixSearch" placeholder="Cari wilayah / baris..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-emerald-600">
                     </div>
-                    <select x-model="matrixLayout" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
+                    <select x-model="matrixLayout" class="w-full sm:w-auto max-w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
                         <option value="region_by_year">Pola: Wilayah &times; Tahun</option>
                         <option value="region_by_category" x-show="hasCategories">Pola: Wilayah &times; Kategori</option>
                         <option value="category_by_year" x-show="hasCategories">Pola: Kategori &times; Tahun</option>
                     </select>
-                    <select x-show="matrixLayout === 'region_by_category'" x-model.number="matrixYear" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
+                    <select x-show="matrixLayout === 'region_by_category'" x-model.number="matrixYear" class="w-full sm:w-auto max-w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
                         <template x-for="yr in availableYears" :key="yr"><option :value="yr" x-text="'Tahun ' + yr"></option></template>
                     </select>
-                    <select x-model="matrixSort" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
+                    <select x-model="matrixSort" class="w-full sm:w-auto max-w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 cursor-pointer">
                         <option value="bps_code">Urut: Kode BPS</option>
                         <option value="name_asc">Urut: Nama (A–Z)</option>
                         <option value="latest_desc">Urut: Nilai Tertinggi</option>
@@ -560,13 +560,18 @@
                 </div>
             </div>
 
-            <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="sm:hidden flex items-center justify-between text-[11px] text-slate-500 px-1">
+                <span>Geser tabel ke samping untuk melihat seluruh tahun</span>
+                <span class="font-semibold text-emerald-700">→</span>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs thin-scroll">
                 <table class="w-full text-xs border-collapse">
                     <thead>
                         <tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
-                            <th class="py-3 px-4 text-left sticky left-0 bg-slate-900 z-10 min-w-[210px] border-r border-slate-700" x-text="matrixModel.rowHeader"></th>
+                            <th class="py-3 px-3 sm:px-4 text-left sticky left-0 bg-slate-900 z-10 min-w-[140px] max-w-[165px] sm:min-w-[210px] sm:max-w-none border-r border-slate-700" x-text="matrixModel.rowHeader"></th>
                             <template x-for="col in matrixModel.columns" :key="col.key">
-                                <th class="py-3 px-4 text-right whitespace-nowrap tabular-nums font-bold" x-text="col.label"></th>
+                                <th class="py-3 px-3 sm:px-4 text-right whitespace-nowrap tabular-nums font-bold" x-text="col.label"></th>
                             </template>
                         </tr>
                     </thead>
@@ -576,8 +581,8 @@
                         </template>
                         <template x-for="row in matrixModel.rows" :key="row.key">
                             <tr :class="row.isProvince ? 'bg-emerald-50/90 font-extrabold text-emerald-950 border-t-2 border-emerald-300' : 'hover:bg-slate-50/90 text-slate-800'">
-                                <td class="py-2.5 px-4 sticky left-0 z-10 border-r border-slate-200/80 whitespace-nowrap" :class="row.isProvince ? 'bg-emerald-50 font-extrabold text-emerald-950' : 'bg-white font-semibold text-slate-800'">
-                                    <span class="font-mono text-[10px] text-slate-400 mr-1.5" x-text="row.code"></span>
+                                <td class="py-2.5 px-3 sm:px-4 sticky left-0 z-10 border-r border-slate-200/80 max-w-[165px] sm:max-w-none truncate sm:whitespace-nowrap" :class="row.isProvince ? 'bg-emerald-50 font-extrabold text-emerald-950' : 'bg-white font-semibold text-slate-800'" :title="row.code + ' ' + row.label">
+                                    <span class="font-mono text-[10px] text-slate-400 mr-1 hidden sm:inline" x-text="row.code"></span>
                                     <span x-text="row.label"></span>
                                 </td>
                                 <template x-for="col in matrixModel.columns" :key="col.key">
@@ -918,6 +923,29 @@
 @endsection
 
 @push('scripts')
+@php
+    $compactRecords = array_map(function ($r) {
+        $row = [
+            (string) $r['region_code'],
+            (int) $r['year'],
+            (float) $r['value'],
+        ];
+        $cat = $r['category_code'] ?? null;
+        $status = ($r['status'] ?? 'final') !== 'final' ? (string) $r['status'] : null;
+        $pLabel = (! empty($r['period_label']) && (string) $r['period_label'] !== (string) $r['year']) ? (string) $r['period_label'] : null;
+        $note = ! empty($r['note']) ? (string) $r['note'] : null;
+        if ($note !== null) {
+            $row[] = $cat; $row[] = $status; $row[] = $pLabel; $row[] = $note;
+        } elseif ($pLabel !== null) {
+            $row[] = $cat; $row[] = $status; $row[] = $pLabel;
+        } elseif ($status !== null) {
+            $row[] = $cat; $row[] = $status;
+        } elseif ($cat !== null) {
+            $row[] = $cat;
+        }
+        return $row;
+    }, $dataset['records'] ?? []);
+@endphp
 <script>
 window.__DATASET__ = {!! js_json([
     'dataset' => [
@@ -932,8 +960,8 @@ window.__DATASET__ = {!! js_json([
         'categories' => array_map(fn ($c) => ['id' => $c['id'], 'code' => $c['code'], 'name' => $c['name']], $dataset['categories'] ?? []),
         'organization' => ['name' => $dataset['organization']['name'] ?? '-', 'slug' => $dataset['organization']['slug'] ?? '-'],
         'topic' => ['name' => $dataset['topic']['name'] ?? '-'],
-        'records' => $dataset['records'] ?? [],
-        'latestRecord' => $dataset['latestRecord'] ?? null,
+        'compact_records' => $compactRecords,
+        'latestRecord' => $dataset['latestRecord'] ? ['year' => $dataset['latestRecord']['year'], 'value' => $dataset['latestRecord']['value']] : null,
         'deltaYoY' => $dataset['deltaYoY'] ?? null,
     ],
     'regions' => array_map(fn ($r) => ['code' => $r['code'], 'name' => $r['name'], 'type' => $r['type']], $regions),

@@ -15,7 +15,7 @@
             <span class="font-semibold text-slate-700">{{ $region['name'] }}</span>
         </nav>
         <div class="flex flex-wrap items-center gap-2">
-            <select onchange="if(this.value) window.location.href='/wilayah/' + this.value" aria-label="Pindah ke wilayah lain" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 cursor-pointer">
+            <select onchange="if(this.value) window.location.href='/wilayah/' + this.value" aria-label="Pindah ke wilayah lain" class="w-full sm:w-auto max-w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 cursor-pointer">
                 @foreach ($allRegions as $r)
                     <option value="{{ $r['code'] }}" @selected((string) $r['code'] === (string) $region['code'])>{{ $r['code'] }} — {{ $r['name'] }}</option>
                 @endforeach
@@ -79,8 +79,12 @@
     </div>
 
     {{-- Indicator Table --}}
+    <div class="sm:hidden flex items-center justify-between text-[11px] text-slate-500 mb-2 px-1">
+        <span>Geser tabel ke samping untuk melihat perbandingan Kalbar</span>
+        <span class="font-semibold text-emerald-700">→</span>
+    </div>
     <div class="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto thin-scroll">
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
                     <tr>

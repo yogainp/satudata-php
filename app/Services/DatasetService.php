@@ -26,8 +26,14 @@ class DatasetService
     {
         return Cache::remember('datasets.meta.v3', self::TTL, function () {
             $datasets = DB::table('datasets')->where('lifecycle_status', '!=', 'archived')->orderBy('title')->get()->map(fn ($r) => (array) $r)->all();
-            $orgs = DB::table('organizations')->get()->keyBy('id');
-            $topics = DB::table('topics')->get()->keyBy('id');
+            $orgs = [];
+            foreach (self::getOrganizations() as $org) {
+                $orgs[$org['id']] = $org;
+            }
+            $topics = [];
+            foreach (self::getTopics() as $topic) {
+                $topics[$topic['id']] = $topic;
+            }
 
             $categories = [];
             foreach (DB::table('categories')->orderBy('order_index')->get() as $c) {
@@ -465,11 +471,19 @@ class DatasetService
     public static function getMacroStats(): array
     {
         return Cache::remember('datasets.macro_stats.v3', self::TTL, function () {
+            $row = DB::selectOne(
+                "select
+                    (select count(*) from datasets) as total_indicators,
+                    (select count(*) from data_records) as total_records,
+                    (select count(*) from organizations) as total_opd,
+                    (select count(*) from regions where type in ('provinsi', 'kabupaten', 'kota')) as total_regions"
+            );
+
             return [
-                'totalIndicators' => DB::table('datasets')->count(),
-                'totalRecords' => DB::table('data_records')->count(),
-                'totalOPD' => DB::table('organizations')->count(),
-                'totalRegions' => DB::table('regions')->whereIn('type', ['provinsi', 'kabupaten', 'kota'])->count(),
+                'totalIndicators' => (int) ($row->total_indicators ?? 0),
+                'totalRecords' => (int) ($row->total_records ?? 0),
+                'totalOPD' => (int) ($row->total_opd ?? 0),
+                'totalRegions' => (int) ($row->total_regions ?? 0),
                 'isLiveSupabase' => true,
             ];
         });
@@ -485,19 +499,20 @@ class DatasetService
     public static function getTopics(): array
     {
         return Cache::remember('datasets.topics.v3', self::TTL, function () {
-            $topics = DB::table('topics')->orderBy('name')->get()->map(fn ($r) => (array) $r)->all();
-            $counts = [];
-            foreach (DB::table('datasets')->select('id', 'topic_id')->get() as $ds) {
-                if ($ds->topic_id) {
-                    $counts[$ds->topic_id] = ($counts[$ds->topic_id] ?? 0) + 1;
-                }
-            }
-            foreach ($topics as &$t) {
-                $t['datasetCount'] = $counts[$t['id']] ?? 0;
-            }
-            unset($t);
+            return DB::table('topics')
+                ->leftJoin('datasets', 'datasets.topic_id', '=', 'topics.id')
+                ->select('topics.*', DB::raw('count(datasets.id) as dataset_count'))
+                ->groupBy('topics.id')
+                ->orderBy('topics.name')
+                ->get()
+                ->map(function ($r) {
+                    $row = (array) $r;
+                    $row['datasetCount'] = (int) ($row['dataset_count'] ?? 0);
+                    unset($row['dataset_count']);
 
-            return $topics;
+                    return $row;
+                })
+                ->all();
         });
     }
 

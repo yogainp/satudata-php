@@ -83,8 +83,24 @@ Alpine.data('datasetDetail', () => ({
 
     init() {
         const cfg = window.__DATASET__ || {};
-        this.dataset = cfg.dataset || this.dataset;
         this.regions = cfg.regions || [];
+        const regionNameMap = Object.fromEntries(this.regions.map((r) => [String(r.code), r.name]));
+        const rawDataset = cfg.dataset || this.dataset;
+        if (Array.isArray(rawDataset.compact_records) && !Array.isArray(rawDataset.records)) {
+            rawDataset.records = rawDataset.compact_records.map((r, idx) => ({
+                id: String(idx),
+                region_code: String(r[0]),
+                region_name: regionNameMap[String(r[0])] || String(r[0]),
+                year: Number(r[1]),
+                value: Number(r[2]),
+                category_code: r[3] ?? null,
+                status: r[4] || 'final',
+                period_label: r[5] || String(r[1]),
+                note: r[6] ?? null,
+            }));
+            delete rawDataset.compact_records;
+        }
+        this.dataset = rawDataset;
         this.svgPaths = cfg.svgPaths || [];
         this.provinceCode = cfg.provinceCode || '6100';
         this.provinceName = cfg.provinceName || 'Provinsi Kalimantan Barat';
@@ -434,6 +450,7 @@ Alpine.data('datasetDetail', () => ({
         return {
             tooltip: {
                 trigger: 'axis',
+                confine: true,
                 axisPointer: { type: 'cross', crossStyle: { color: '#999' } },
                 formatter: (params) => {
                     if (!Array.isArray(params) || params.length === 0) return '';
@@ -445,7 +462,7 @@ Alpine.data('datasetDetail', () => ({
                     return html;
                 },
             },
-            legend: { data: series.map((s) => s.name), bottom: 0, textStyle: { color: '#475569', fontSize: 11, fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" } },
+            legend: { type: 'scroll', data: series.map((s) => s.name), bottom: 0, textStyle: { color: '#475569', fontSize: 11, fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" } },
             grid: { left: '3%', right: '4%', bottom: '14%', top: '8%', containLabel: true },
             xAxis: { type: 'category', data: years.map(String), axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 11 } },
             yAxis: { type: 'value', scale: true, boundaryGap: ['5%', '5%'], name: unit, nameTextStyle: { color: '#64748b', fontSize: 11 }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b', fontSize: 11, formatter: (v) => window.fmtNumber(v, 2) } },
@@ -488,7 +505,7 @@ Alpine.data('datasetDetail', () => ({
         }));
         window.renderChart(el, {
             tooltip: {
-                trigger: 'axis', axisPointer: { type: 'shadow' },
+                trigger: 'axis', confine: true, axisPointer: { type: 'shadow' },
                 formatter: (params) => {
                     if (!Array.isArray(params) || params.length === 0) return '';
                     let total = 0;
@@ -505,7 +522,7 @@ Alpine.data('datasetDetail', () => ({
                     return html;
                 },
             },
-            legend: { top: 0, textStyle: { color: '#475569', fontSize: 11 } },
+            legend: { type: 'scroll', top: 0, textStyle: { color: '#475569', fontSize: 11 } },
             grid: { left: '3%', right: '4%', bottom: '10%', top: '16%', containLabel: true },
             xAxis: { type: 'category', data: years.map(String), axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { color: '#64748b', fontSize: 11 } },
             yAxis: { type: 'value', name: this.dataset.unit, nameTextStyle: { color: '#64748b', fontSize: 11 }, splitLine: { lineStyle: { color: '#f1f5f9' } }, axisLabel: { color: '#64748b', fontSize: 11, formatter: (v) => window.fmtNumber(v, 1) } },

@@ -27,7 +27,7 @@ class CatalogController extends Controller
             'id' => $d['id'],
             'slug' => $d['slug'],
             'title' => $d['title'],
-            'description' => $d['description'],
+            'description' => \App\Support\Format::snippet((string) ($d['description'] ?? ''), 200),
             'unit' => $d['unit'],
             'frequency' => $d['frequency'],
             'polarity' => $d['polarity'],
@@ -40,9 +40,11 @@ class CatalogController extends Controller
             'has_spatial' => $d['has_spatial'],
             'has_provisional' => $d['has_provisional'],
             'records_count' => $d['records_count'],
-            'latestRecord' => $d['latestRecord'],
+            'latestRecord' => $d['latestRecord'] ? [
+                'year' => $d['latestRecord']['year'],
+                'value' => $d['latestRecord']['value'],
+            ] : null,
             'deltaYoY' => $d['deltaYoY'],
-            'updated_at' => $d['updated_at'],
             'quality' => $d['quality'] ? [
                 'tier' => $d['quality']['tier'],
                 'latest_year' => $d['quality']['latest_year'] ?? null,

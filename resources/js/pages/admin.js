@@ -9,6 +9,8 @@ Alpine.data('adminDatasets', () => ({
     searchQuery: '',
     selectedTopic: 'all',
     selectedOrg: 'all',
+    page: 1,
+    perPage: 25,
     savingId: null,
     notice: null,
     editorOpen: false,
@@ -41,10 +43,19 @@ Alpine.data('adminDatasets', () => ({
     },
     init() {
         const cfg = window.__ADMIN_DATASETS__ || {};
-        this.datasets = cfg.datasets || [];
         this.topics = cfg.topics || [];
         this.organizations = cfg.organizations || [];
         this.officer = cfg.officer || null;
+        const orgById = Object.fromEntries(this.organizations.map((o) => [String(o.id), o]));
+        const topicById = Object.fromEntries(this.topics.map((t) => [String(t.id), t]));
+        this.datasets = (cfg.datasets || []).map((d) => ({
+            ...d,
+            organization: d.organization || orgById[String(d.org_id || '')] || { id: '', name: '-', slug: '-' },
+            topic: d.topic || topicById[String(d.topic_id || '')] || { id: '', name: '-', slug: '-' },
+        }));
+        this.$watch('searchQuery', () => { this.page = 1; });
+        this.$watch('selectedTopic', () => { this.page = 1; });
+        this.$watch('selectedOrg', () => { this.page = 1; });
         if (this.officer?.role === 'admin_opd' && this.officer.organization_slug) {
             const own = String(this.officer.organization_slug).toLowerCase();
             if (own !== 'all' && own !== '*') {
@@ -182,6 +193,12 @@ Alpine.data('adminDatasets', () => ({
             if (this.selectedOrg !== 'all' && d.organization?.slug !== this.selectedOrg) return false;
             return true;
         });
+    },
+    get totalPages() { return Math.max(1, Math.ceil(this.filtered.length / this.perPage)); },
+    get safePage() { return Math.max(1, Math.min(this.page, this.totalPages)); },
+    get paginated() {
+        const start = (this.safePage - 1) * this.perPage;
+        return this.filtered.slice(start, start + this.perPage);
     },
     get featuredTotal() { return this.datasets.filter((d) => d.is_featured).length; },
     async toggleFeatured(d) {

@@ -92,7 +92,7 @@
                             @endif
                         </div>
                         @if ($section['kind'] === 'trend-multi')
-                            <div class="flex flex-wrap items-center gap-1.5 justify-end shrink-0">
+                            <div class="flex flex-wrap items-center gap-1.5 sm:justify-end max-w-full">
                                 @foreach ($payload['indicators'] as $indicator)
                                     <x-quality-badge :quality="['slug' => $indicator['slug'], 'tier' => $indicator['tier'], 'latest_year' => $indicator['latestYear'], 'tier_reasons' => []]" :compact="true" />
                                 @endforeach
@@ -204,7 +204,7 @@
                                 <div class="flex flex-wrap items-center gap-2 mb-4">
                                     <i data-lucide="map-pin" class="w-4 h-4 text-emerald-700" aria-hidden></i>
                                     <label class="text-xs font-semibold text-slate-600">Pilih indikator:</label>
-                                    <select :value="choroIndex" @change="setChoroIndex($event.target.value)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800">
+                                    <select :value="choroIndex" @change="setChoroIndex($event.target.value)" class="w-full sm:w-auto max-w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800">
                                         <template x-for="(it, idx) in (choroSection?.items || [])" :key="it.indicator.slug"><option :value="idx" x-text="it.indicator.name"></option></template>
                                     </select>
                                     <template x-if="choroItem?.indicator?.stale">
@@ -222,10 +222,10 @@
                                             </div>
                                             <p class="text-xs text-slate-500 mt-0.5">Warna mengikuti polaritas indikator; wilayah tanpa data tampil abu-abu.</p>
                                         </div>
-                                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                                            <span class="text-xs font-semibold text-slate-500 px-2">Tahun:</span>
+                                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto max-w-full thin-scroll">
+                                            <span class="text-xs font-semibold text-slate-500 px-2 shrink-0">Tahun:</span>
                                             <template x-for="y in choroYears" :key="y">
-                                                <button @click="choroYear = y" :class="choroYear === y ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums transition cursor-pointer" x-text="y"></button>
+                                                <button @click="choroYear = y" :class="choroYear === y ? 'bg-emerald-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'" class="px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums transition cursor-pointer shrink-0" x-text="y"></button>
                                             </template>
                                         </div>
                                     </div>
@@ -233,7 +233,7 @@
                                         <svg viewBox="20 15 640 590" class="w-full h-full max-h-[500px]" preserveAspectRatio="xMidYMid meet">
                                             @foreach ($svgPaths as $r)
                                                 <g>
-                                                    <path d="{{ $r['d'] }}" :fill="choroFill('{{ $r['code'] }}')" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" class="transition-all duration-200 cursor-pointer hover:opacity-85" @mouseenter="enterChoro({{ js_json($r) }})" @mouseleave="choroHover = null"></path>
+                                                    <path d="{{ $r['d'] }}" :fill="choroFill('{{ $r['code'] }}')" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" class="transition-all duration-200 cursor-pointer hover:opacity-85" @mouseenter="enterChoro({ code: '{{ $r['code'] }}', name: {{ js_json($r['name']) }} })" @mouseleave="choroHover = null"></path>
                                                     <text x="{{ $r['labelX'] }}" y="{{ $r['labelY'] }}" text-anchor="middle" class="text-[10px] font-bold fill-slate-800 pointer-events-none select-none">{{ str_replace(['Kab. ', 'Kota '], '', $r['name']) }}</text>
                                                 </g>
                                             @endforeach
@@ -412,6 +412,6 @@
 
 @push('scripts')
 <script>
-window.__STORY__ = {!! js_json(['payload' => $payload, 'svgPaths' => $svgPaths]) !!};
+window.__STORY__ = {!! js_json(['payload' => $payload]) !!};
 </script>
 @endpush

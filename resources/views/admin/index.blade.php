@@ -105,7 +105,7 @@
                 <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-slate-500">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Basis Data PostgreSQL Lokal Terkoneksi
                 </span>
-                <span class="text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">{{ $officer['nip'] ?? '' }}</span>
+                <span class="hidden sm:inline-flex text-[10px] font-mono font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-lg border border-slate-200">{{ $officer['nip'] ?? '' }}</span>
             </div>
         </header>
 
@@ -223,12 +223,12 @@
                             <input type="text" x-model="searchQuery" placeholder="Cari nama indikator, dinas produsen data, atau kata kunci..." class="w-full bg-slate-50 border border-slate-200/80 rounded-xl pl-10 pr-9 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-emerald-600 focus:bg-white font-medium transition">
                             <button x-show="searchQuery" x-cloak @click="searchQuery = ''" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
                         </div>
-                        <div class="flex items-center gap-2 w-full md:w-auto">
-                            <select x-model="selectedTopic" class="flex-1 md:flex-initial bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-emerald-600 cursor-pointer font-medium">
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+                            <select x-model="selectedTopic" class="flex-1 md:flex-initial max-w-full bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-emerald-600 cursor-pointer font-medium">
                                 <option value="all">Semua Topik ({{ count($topics) }})</option>
                                 @foreach ($topics as $t)<option value="{{ $t['slug'] }}">{{ $t['name'] }}</option>@endforeach
                             </select>
-                            <select x-model="selectedOrg" class="flex-1 md:flex-initial max-w-[220px] bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-emerald-600 cursor-pointer font-medium truncate">
+                            <select x-model="selectedOrg" class="flex-1 md:flex-initial max-w-full md:max-w-[220px] bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-emerald-600 cursor-pointer font-medium truncate">
                                 <option value="all">Semua OPD ({{ count($organizations) }})</option>
                                 @foreach ($organizations as $o)<option value="{{ $o['slug'] }}">{{ $o['name'] }}</option>@endforeach
                             </select>
@@ -251,7 +251,11 @@
                     </div>
 
                     <div class="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xs">
-                        <div class="overflow-x-auto">
+                        <div class="sm:hidden flex items-center justify-between text-[11px] text-slate-500 px-4 py-2 bg-slate-50 border-b border-slate-200">
+                            <span>Geser tabel ke samping untuk melihat aksi manajemen</span>
+                            <span class="font-semibold text-emerald-700">→</span>
+                        </div>
+                        <div class="overflow-x-auto thin-scroll">
                             <table class="w-full text-left text-xs">
                                 <thead class="bg-slate-50/90 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
                                     <tr><th class="py-3 px-4">Indikator Dataset</th><th class="py-3 px-4">OPD Produsen</th><th class="py-3 px-4">Topik Urusan</th><th class="py-3 px-4 text-center">Status Beranda</th><th class="py-3 px-4 text-center">Record Deret Waktu</th><th class="py-3 px-4 text-right">Aksi Manajemen</th></tr>
@@ -260,7 +264,7 @@
                                     <template x-if="filtered.length === 0">
                                         <tr><td colspan="6" class="py-12 text-center text-slate-500"><i data-lucide="database" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i><div class="text-sm font-bold text-slate-700">Tidak Ada Dataset Ditemukan</div><div class="text-xs text-slate-400 mt-1">Coba sesuaikan kata kunci pencarian atau reset filter OPD &amp; Topik.</div></td></tr>
                                     </template>
-                                    <template x-for="d in filtered" :key="d.id">
+                                    <template x-for="d in paginated" :key="d.id">
                                         <tr class="hover:bg-slate-50/80 transition group">
                                             <td class="py-3.5 px-4 font-semibold text-slate-900 max-w-[320px]">
                                                 <div class="line-clamp-1 font-bold text-slate-900 group-hover:text-emerald-700 transition" x-text="d.title"></div>
@@ -295,6 +299,14 @@
                         </div>
                     </div>
 
+                    <div x-show="totalPages > 1" x-cloak class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white border border-slate-200/90 rounded-2xl px-4 py-3 text-xs text-slate-600 shadow-xs">
+                        <span>Halaman <strong class="text-slate-900" x-text="safePage"></strong> dari <strong class="text-slate-900" x-text="totalPages"></strong> (<span x-text="filtered.length"></span> tabel)</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="page = Math.max(1, safePage - 1)" :disabled="safePage <= 1" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-semibold transition cursor-pointer">Sebelumnya</button>
+                            <button type="button" @click="page = Math.min(totalPages, safePage + 1)" :disabled="safePage >= totalPages" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 font-semibold transition cursor-pointer">Berikutnya</button>
+                        </div>
+                    </div>
+
                     {{-- MODAL BUAT / EDIT TABEL STATISTIK & DESAIN TAMPILAN BPS --}}
                     <div x-show="editorOpen" x-cloak class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" @click.self="editorOpen = false">
                         <form @submit.prevent="saveEditor()" class="bg-white border border-slate-200 rounded-3xl max-w-4xl w-full p-6 space-y-5 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
@@ -318,7 +330,7 @@
                                         <label class="block font-semibold text-slate-700 mb-1">Slug URL (otomatis jika kosong)</label>
                                         <input type="text" x-model="form.slug" placeholder="angka-harapan-hidup-kalbar" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono text-slate-900 outline-none focus:border-emerald-600 focus:bg-white">
                                     </div>
-                                    <div class="grid grid-cols-2 gap-2.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                         <div>
                                             <label class="block font-semibold text-slate-700 mb-1">OPD Produsen *</label>
                                             <select required x-model="form.organization_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 outline-none focus:border-emerald-600">
@@ -334,7 +346,7 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="grid grid-cols-3 gap-2.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                         <div>
                                             <label class="block font-semibold text-slate-700 mb-1">Satuan *</label>
                                             <input type="text" required x-model="form.unit" placeholder="Persen / Ton / Jiwa" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 outline-none focus:border-emerald-600 focus:bg-white">
@@ -371,7 +383,7 @@
                                 {{-- Kolom Kanan: Desain Tampilan Tabel Publik (Gaya BPS) --}}
                                 <div class="space-y-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
                                     <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800">2. Desain Tampilan Tabel Publik (Gaya BPS)</div>
-                                    <div class="grid grid-cols-2 gap-2.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                         <div>
                                             <label class="block font-semibold text-slate-700 mb-1">Pola Matriks Default</label>
                                             <select x-model="form.presentation.layout" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800 outline-none focus:border-indigo-600">
@@ -390,7 +402,7 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div class="grid grid-cols-3 gap-2.5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                         <div>
                                             <label class="block font-semibold text-slate-700 mb-1">Baris Provinsi</label>
                                             <select x-model="form.presentation.province_position" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 text-slate-800 outline-none focus:border-indigo-600">
@@ -727,7 +739,11 @@
                         <span class="text-xs font-mono font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 self-start sm:self-auto">Total Log: {{ count($importLogs) }}</span>
                     </div>
                     <div class="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-xs">
-                        <div class="overflow-x-auto">
+                        <div class="sm:hidden flex items-center justify-between text-[11px] text-slate-500 px-4 py-2 bg-slate-50 border-b border-slate-200">
+                            <span>Geser tabel ke samping untuk melihat aksi manajemen</span>
+                            <span class="font-semibold text-emerald-700">→</span>
+                        </div>
+                        <div class="overflow-x-auto thin-scroll">
                             <table class="w-full text-left text-xs">
                                 <thead class="bg-slate-50/90 text-slate-600 text-[10px] uppercase font-mono tracking-wider border-b border-slate-200">
                                     <tr><th class="py-3 px-4">Waktu &amp; Berkas</th><th class="py-3 px-4">Dataset Sasaran</th><th class="py-3 px-4">Petugas Pengunggah (NIP / Instansi)</th><th class="py-3 px-4 text-center">Jumlah Baris</th><th class="py-3 px-4 text-center">Status Verifikasi</th></tr>
@@ -764,11 +780,51 @@
 
 @push('scripts')
 @if ($currentTab === 'datasets')
+@php
+    $defaultPres = [
+        'layout' => 'region_by_year',
+        'default_tab' => 'table',
+        'province_position' => 'bottom',
+        'row_sort' => 'bps_code',
+        'decimals' => 2,
+        'footnote' => '',
+        'show_chart' => true,
+        'show_map' => true,
+        'show_ranking' => true,
+        'show_compare' => true,
+        'show_narrative' => true,
+    ];
+    $compactAdminDatasets = array_map(function ($d) use ($defaultPres) {
+        $presDiff = [];
+        foreach (($d['presentation'] ?? []) as $k => $v) {
+            if (! array_key_exists($k, $defaultPres) || $defaultPres[$k] !== $v) {
+                $presDiff[$k] = $v;
+            }
+        }
+        $row = [
+            'id' => $d['id'],
+            'slug' => $d['slug'],
+            'title' => $d['title'],
+            'description' => $d['description'],
+            'unit' => $d['unit'],
+            'frequency' => $d['frequency'],
+            'polarity' => $d['polarity'],
+            'is_featured' => $d['is_featured'],
+            'records_count' => $d['records_count'],
+            'org_id' => $d['organization']['id'] ?? '',
+            'topic_id' => $d['topic']['id'] ?? '',
+        ];
+        if (count($presDiff) > 0) {
+            $row['presentation'] = $presDiff;
+        }
+        return $row;
+    }, $adminDatasets);
+@endphp
 <script>
 window.__ADMIN_DATASETS__ = {!! js_json([
-    'datasets' => $adminDatasets,
-    'topics' => array_map(fn ($t) => ['id' => $t['id'], 'name' => $t['name'], 'slug' => $t['slug']], $topics),
-    'organizations' => array_map(fn ($o) => ['id' => $o['id'], 'name' => $o['name'], 'slug' => $o['slug']], $organizations),
+    'datasets' => $compactAdminDatasets,
+    'topics' => array_map(fn ($t) => ['id' => (string) $t['id'], 'name' => $t['name'], 'slug' => $t['slug']], $topics),
+    'organizations' => array_map(fn ($o) => ['id' => (string) $o['id'], 'name' => $o['name'], 'slug' => $o['slug']], $organizations),
     'officer' => $officer,
 ]) !!};
 </script>

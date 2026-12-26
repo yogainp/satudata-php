@@ -12,8 +12,18 @@ class AuthService
 
     public static function current(): ?array
     {
+        $req = app()->bound('request') ? request() : null;
+        if ($req && $req->attributes->has('_auth_officer_resolved')) {
+            return $req->attributes->get('_auth_officer');
+        }
+
         $officer = session(self::SESSION_KEY);
         if (! is_array($officer) || empty($officer['id'])) {
+            if ($req) {
+                $req->attributes->set('_auth_officer_resolved', true);
+                $req->attributes->set('_auth_officer', null);
+            }
+
             return null;
         }
 
@@ -33,6 +43,11 @@ class AuthService
         }
 
         session([self::LAST_ACTIVITY_KEY => $now]);
+
+        if ($req) {
+            $req->attributes->set('_auth_officer_resolved', true);
+            $req->attributes->set('_auth_officer', $officer);
+        }
 
         return $officer;
     }
@@ -144,6 +159,10 @@ class AuthService
         session()->forget([self::SESSION_KEY, self::SESSION_VERSION_KEY, self::LAST_ACTIVITY_KEY]);
         session()->invalidate();
         session()->regenerateToken();
+        if (app()->bound('request')) {
+            request()->attributes->remove('_auth_officer_resolved');
+            request()->attributes->remove('_auth_officer');
+        }
     }
 
     public static function logout(?string $ip = null): void

@@ -28,10 +28,18 @@ export function renderChartInto(el, option, registry) {
         chart = echarts.init(el, null, { renderer: 'canvas' });
         registry.set(el, chart);
         if (typeof ResizeObserver !== 'undefined') {
+            let rafId = null;
             const ro = new ResizeObserver(() => {
-                if (chart && !chart.isDisposed()) chart.resize();
+                if (rafId) cancelAnimationFrame(rafId);
+                rafId = requestAnimationFrame(() => {
+                    rafId = null;
+                    if (chart && !chart.isDisposed() && el.clientWidth > 0 && el.clientHeight > 0) {
+                        chart.resize();
+                    }
+                });
             });
             ro.observe(el);
+            el._chartResizeObserver = ro;
         }
     }
     chart.setOption(option, true);

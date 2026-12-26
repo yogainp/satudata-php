@@ -1,6 +1,6 @@
-<div x-data="navbar" class="contents">
+<header x-data="navbar" class="sticky top-0 z-50">
     {{-- TOP OFFICIAL SERVICE BANNER --}}
-    <div class="bg-slate-900 text-white text-xs px-3 sm:px-4 py-2 border-b border-slate-800 sticky top-0 z-50 shadow-xs">
+    <div class="bg-slate-900 text-white text-xs px-3 sm:px-4 py-2 border-b border-slate-800 shadow-xs">
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
                 <span class="bg-emerald-500/20 text-emerald-300 font-semibold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider border border-emerald-500/30 shrink-0">
@@ -28,7 +28,7 @@
     </div>
 
     {{-- MAIN NAVIGATION --}}
-    <nav class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-8 z-40">
+    <nav class="bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <a href="/" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
                 <div class="h-10 sm:h-11 w-9 sm:w-10 flex items-center justify-center shrink-0">
@@ -86,4 +86,4 @@
             @endforeach
         </div>
     </nav>
-</div>
+</header>
